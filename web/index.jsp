@@ -1,3 +1,5 @@
+<%@page contentType="text/html" pageEncoding="UTF-8"%>
+<%@taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core"%>
 <!DOCTYPE html>
 <!--
 Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
@@ -17,7 +19,7 @@ Click nbfs://nbhost/SystemFileSystem/Templates/JSP_Servlet/Html.html to edit thi
     <!-- Navigation Bar -->
     <nav class="navbar navbar-expand-lg bg-white border-bottom shadow-sm">
         <div class="container py-1">
-            <a class="navbar-brand fw-bold text-dark d-flex align-items-center" href="index.html">
+            <a class="navbar-brand fw-bold text-dark d-flex align-items-center" href="index.jsp">
                 <i class="bi bi-door-open-fill text-primary me-2"></i>RoomSync
             </a>
         </div>
@@ -37,10 +39,10 @@ Click nbfs://nbhost/SystemFileSystem/Templates/JSP_Servlet/Html.html to edit thi
                     A centralized space reservation and management system designed for students to check room availability, book study spaces, and track reservations seamlessly.
                 </p>
                 <div class="d-flex justify-content-center gap-3 flex-wrap">
-                    <a href="login.html" class="btn btn-primary-roomsync px-4 py-2">
+                    <a href="login.jsp" class="btn btn-primary-roomsync px-4 py-2">
                         Get Started (Login)
                     </a>
-                    <a href="register.html" class="btn btn-outline-secondary px-4 py-2">
+                    <a href="register.jsp" class="btn btn-outline-secondary px-4 py-2">
                         Create an Account
                     </a>
                 </div>

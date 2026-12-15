@@ -1,3 +1,8 @@
+<%@page contentType="text/html" pageEncoding="UTF-8"%>
+<%@taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core"%>
+<c:if test="${empty sessionScope.currentUser}">
+    <c:redirect url="/login.jsp"/>
+</c:if>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -6,7 +11,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="../assets/css/style.css">
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/style.css">
 </head>
 <body>
 
@@ -29,7 +34,7 @@
                 </div>
                 <div class="d-flex align-items-center gap-2">
                     <span class="badge bg-primary-subtle text-primary px-3 py-2 rounded-pill">
-                        <i class="bi bi-person-circle me-1"></i> Student
+                        <i class="bi bi-person-circle me-1"></i> ${sessionScope.currentUser.fullName}
                     </span>
                 </div>
             </header>
@@ -44,7 +49,7 @@
                             <i class="bi bi-check-circle-fill fs-3 text-success"></i>
                             <div>
                                 <h6 class="fw-bold mb-0">Booking Confirmed Successfully!</h6>
-                                <small>Your room reservation has been successfully recorded. Please review your details below.</small>
+                                <small>Your room reservation has been recorded in the database. Please review your details below.</small>
                             </div>
                         </div>
 
@@ -52,9 +57,8 @@
                         <div class="card card-roomsync p-4 mb-4">
                             <div class="d-flex justify-content-between align-items-center border-bottom pb-3 mb-3">
                                 <h5 class="fw-bold mb-0 text-dark">Booking Confirmation</h5>
-                                <!-- Approved status badge -->
                                 <span class="badge bg-success-subtle text-success border border-success-subtle px-3 py-2 rounded-pill">
-                                    <i class="bi bi-check-circle-fill me-1"></i> Approved
+                                    <i class="bi bi-check-circle-fill me-1"></i> ${not empty booking.bookingStatus ? booking.bookingStatus : 'CONFIRMED'}
                                 </span>
                             </div>
 
@@ -63,13 +67,13 @@
                             <div class="bg-light rounded-3 p-3 mb-4">
                                 <div class="row g-2 small">
                                     <div class="col-5 text-muted">Room Name:</div>
-                                    <div class="col-7 fw-semibold" id="room_name">-</div>
+                                    <div class="col-7 fw-semibold">${not empty room ? room.roomName : '-'}</div>
 
-                                    <div class="col-5 text-muted">Location:</div>
-                                    <div class="col-7 fw-semibold" id="room_location">-</div>
+                                    <div class="col-5 text-muted">Facilities:</div>
+                                    <div class="col-7 fw-semibold">${not empty room ? room.facilities : '-'}</div>
 
                                     <div class="col-5 text-muted">Max Capacity:</div>
-                                    <div class="col-7 fw-semibold" id="room_capacity">-</div>
+                                    <div class="col-7 fw-semibold">${not empty room ? room.capacity : '-'} Students</div>
                                 </div>
                             </div>
 
@@ -78,19 +82,19 @@
                             <div class="bg-light rounded-3 p-3 mb-4">
                                 <div class="row g-2 small">
                                     <div class="col-5 text-muted">Booking Date:</div>
-                                    <div class="col-7 fw-semibold" id="booking_date">-</div>
+                                    <div class="col-7 fw-semibold">${not empty booking ? booking.bookingDate : '-'}</div>
 
                                     <div class="col-5 text-muted">Start Time:</div>
-                                    <div class="col-7 fw-semibold" id="start_time">-</div>
+                                    <div class="col-7 fw-semibold">${not empty booking ? booking.startTime : '-'}</div>
 
                                     <div class="col-5 text-muted">End Time:</div>
-                                    <div class="col-7 fw-semibold" id="end_time">-</div>
+                                    <div class="col-7 fw-semibold">${not empty booking ? booking.endTime : '-'}</div>
 
                                     <div class="col-5 text-muted">Number of Students (Pax):</div>
-                                    <div class="col-7 fw-semibold" id="pax">-</div>
+                                    <div class="col-7 fw-semibold">${not empty booking ? booking.pax : '-'} Students</div>
 
                                     <div class="col-5 text-muted">Purpose:</div>
-                                    <div class="col-7 fw-semibold" id="purpose">-</div>
+                                    <div class="col-7 fw-semibold">${not empty booking ? booking.purpose : '-'}</div>
                                 </div>
                             </div>
 
@@ -104,8 +108,8 @@
 
                             <!-- Action Buttons -->
                             <div class="d-flex flex-column flex-sm-row justify-content-end gap-2">
-                                <a href="student_dashboard.html" class="btn btn-outline-secondary px-4">Back to Dashboard</a>
-                                <a href="my_bookings.html" class="btn btn-primary-roomsync px-4">View My Bookings</a>
+                                <a href="${pageContext.request.contextPath}/StudentDashboardServlet" class="btn btn-outline-secondary px-4">Back to Dashboard</a>
+                                <a href="${pageContext.request.contextPath}/BookingServlet?action=myBookings" class="btn btn-primary-roomsync px-4">View My Bookings</a>
                             </div>
                         </div>
 
@@ -125,7 +129,7 @@
 
     <!-- JAVASCRIPT SCRIPTS -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="../assets/js/components.js"></script>
-    <script src="../assets/js/script.js"></script>
+    <script src="${pageContext.request.contextPath}/assets/js/components.js"></script>
+    <script src="${pageContext.request.contextPath}/assets/js/script.js"></script>
 </body>
 </html>

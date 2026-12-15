@@ -1,8 +1,9 @@
+<%@page contentType="text/html" pageEncoding="UTF-8"%>
+<%@taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core"%>
+<c:if test="${empty sessionScope.currentUser}">
+    <c:redirect url="/login.jsp"/>
+</c:if>
 <!DOCTYPE html>
-<!--
-Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
-Click nbfs://nbhost/SystemFileSystem/Templates/JSP_Servlet/Html.html to edit this template
--->
 <html lang="en">
 <head>
     <title>Book a Room - RoomSync</title>
@@ -13,7 +14,7 @@ Click nbfs://nbhost/SystemFileSystem/Templates/JSP_Servlet/Html.html to edit thi
     <!-- Bootstrap Icons -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
     <!-- Shared Group Stylesheet -->
-    <link rel="stylesheet" href="../assets/css/style.css">
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/style.css">
 </head>
 <body>
 
@@ -34,7 +35,7 @@ Click nbfs://nbhost/SystemFileSystem/Templates/JSP_Servlet/Html.html to edit thi
                 </div>
                 <div class="d-flex align-items-center gap-2">
                     <span class="badge bg-primary-subtle text-primary px-3 py-2 rounded-pill" id="topbarUserBadge">
-                        <i class="bi bi-person-circle me-1"></i> Student
+                        <i class="bi bi-person-circle me-1"></i> ${sessionScope.currentUser.fullName}
                     </span>
                 </div>
             </header>
@@ -44,10 +45,17 @@ Click nbfs://nbhost/SystemFileSystem/Templates/JSP_Servlet/Html.html to edit thi
 
                 <!-- Back Navigation -->
                 <div class="mb-3">
-                    <a href="room_details.html" class="text-decoration-none text-muted small">
-                        <i class="bi bi-arrow-left me-1"></i> Back to Room Details
+                    <a href="${pageContext.request.contextPath}/RoomServlet?action=list" class="text-decoration-none text-muted small">
+                        <i class="bi bi-arrow-left me-1"></i> Back to Browse Rooms
                     </a>
                 </div>
+
+                <!-- Error Message from Servlet -->
+                <c:if test="${not empty errorMessage}">
+                    <div class="alert alert-danger py-2 small" role="alert">
+                        <i class="bi bi-exclamation-circle me-1"></i>${errorMessage}
+                    </div>
+                </c:if>
 
                 <!-- Page Header & Quota Indicator -->
                 <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-3">
@@ -57,7 +65,7 @@ Click nbfs://nbhost/SystemFileSystem/Templates/JSP_Servlet/Html.html to edit thi
                     </div>
                     <div class="bg-white border rounded-3 px-3 py-2 small">
                         <span class="text-muted">Remaining Weekly Quota:</span>
-                        <strong class="text-primary ms-1" id="remainingQuotaText">2.0 / 6.0 hrs</strong>
+                        <strong class="text-primary ms-1">${remainingHours != null ? remainingHours : '6.0'} / 6.0 hrs</strong>
                     </div>
                 </div>
 
@@ -66,24 +74,31 @@ Click nbfs://nbhost/SystemFileSystem/Templates/JSP_Servlet/Html.html to edit thi
                     <div class="col-lg-8">
                         <div class="card card-roomsync p-4">
                             <h5 class="fw-bold mb-3">Reservation Details</h5>
-                            <form action="booking_confirmation.html" method="GET" id="bookingForm">
+                            <form action="${pageContext.request.contextPath}/BookingServlet" method="POST" id="bookingForm">
                                 <div class="row g-3">
                                     <div class="col-md-6">
                                         <label for="studentName" class="form-label fw-medium small">Student Name</label>
-                                        <input type="text" class="form-control bg-light" id="studentName" name="studentName" placeholder="Student Name" readonly>
+                                        <input type="text" class="form-control bg-light" id="studentName" value="${sessionScope.currentUser.fullName}" readonly>
                                     </div>
                                     <div class="col-md-6">
-                                        <label for="studentId" class="form-label fw-medium small">User / Student ID</label>
-                                        <input type="text" class="form-control bg-light" id="studentId" name="studentId" placeholder="User / Student ID" readonly>
+                                        <label for="studentId" class="form-label fw-medium small">User ID</label>
+                                        <input type="text" class="form-control bg-light" id="studentId" name="userId" value="${sessionScope.currentUser.userId}" readonly>
                                     </div>
                                     <div class="col-md-12">
                                         <label for="roomSelect" class="form-label fw-medium small">Select Study Space</label>
-                                        <select class="form-select" id="roomSelect" name="roomName" required>
-                                            <option value="Discussion Room A" selected>Discussion Room A (Level 2, East Wing - Max 6 Students)</option>
-                                            <option value="Discussion Room B">Discussion Room B (Level 2, East Wing - Max 8 Students)</option>
-                                            <option value="Group Study Pod 1">Group Study Pod 1 (Level 1, Quiet Zone - Max 4 Students)</option>
-                                            <option value="Presentation Lab 1">Presentation Lab 1 (Level 3, Media Zone - Max 12 Students)</option>
-                                            <option value="Library Mini Auditorium">Library Mini Auditorium (Level 3, Main Hall - Max 30 Students)</option>
+                                        <select class="form-select" id="roomSelect" name="roomId" required>
+                                            <option value="" disabled ${empty selectedRoomId ? 'selected' : ''}>Choose a room...</option>
+                                            <c:forEach var="r" items="${roomList}">
+                                                <c:if test="${r.roomStatus != 'MAINTENANCE'}">
+                                                    <option value="${r.roomId}" 
+                                                            data-capacity="${r.capacity}" 
+                                                            data-facilities="${r.facilities}"
+                                                            data-status="${r.roomStatus}"
+                                                            ${selectedRoomId == r.roomId ? 'selected' : ''}>
+                                                        ${r.roomName} (Max ${r.capacity} Students - ${r.roomStatus})
+                                                    </option>
+                                                </c:if>
+                                            </c:forEach>
                                         </select>
                                     </div>
                                     <div class="col-md-4">
@@ -94,19 +109,22 @@ Click nbfs://nbhost/SystemFileSystem/Templates/JSP_Servlet/Html.html to edit thi
                                         <label for="startTime" class="form-label fw-medium small">Start Time</label>
                                         <select class="form-select" id="startTime" name="startTime" required>
                                             <option value="" selected disabled>Choose timeslot...</option>
-                                            <option value="08:00">08:00 AM</option>
-                                            <option value="09:00">09:00 AM</option>
-                                            <option value="10:00">10:00 AM</option>
-                                            <option value="12:00">12:00 PM</option>
-                                            <option value="14:00">02:00 PM</option>
-                                            <option value="16:00">04:00 PM</option>
+                                            <option value="08:00:00">08:00 AM</option>
+                                            <option value="09:00:00">09:00 AM</option>
+                                            <option value="10:00:00">10:00 AM</option>
+                                            <option value="11:00:00">11:00 AM</option>
+                                            <option value="12:00:00">12:00 PM</option>
+                                            <option value="13:00:00">01:00 PM</option>
+                                            <option value="14:00:00">02:00 PM</option>
+                                            <option value="15:00:00">03:00 PM</option>
+                                            <option value="16:00:00">04:00 PM</option>
                                         </select>
                                     </div>
                                     <div class="col-md-4">
                                         <label for="duration" class="form-label fw-medium small">Duration</label>
                                         <select class="form-select" id="duration" name="duration" required>
                                             <option value="1">1.0 Hour</option>
-                                            <option value="2">2.0 Hours</option>
+                                            <option value="2" selected>2.0 Hours</option>
                                             <option value="3">3.0 Hours</option>
                                             <option value="4">4.0 Hours</option>
                                         </select>
@@ -124,7 +142,7 @@ Click nbfs://nbhost/SystemFileSystem/Templates/JSP_Servlet/Html.html to edit thi
                                 <hr class="my-4">
 
                                 <div class="d-flex justify-content-end gap-2">
-                                    <a href="room_list.html" class="btn btn-light border">Cancel</a>
+                                    <a href="${pageContext.request.contextPath}/RoomServlet?action=list" class="btn btn-light border">Cancel</a>
                                     <button type="submit" class="btn btn-primary-roomsync">
                                         <i class="bi bi-check-circle me-1"></i> Confirm Booking
                                     </button>
@@ -140,16 +158,14 @@ Click nbfs://nbhost/SystemFileSystem/Templates/JSP_Servlet/Html.html to edit thi
                                 <div class="stat-icon bg-primary bg-opacity-10 text-primary">
                                     <i class="bi bi-people-fill"></i>
                                 </div>
-                                <span class="badge badge-available px-3 py-2 rounded-pill">Available</span>
+                                <span class="badge badge-available px-3 py-2 rounded-pill" id="summaryStatusBadge">Ready to Book</span>
                             </div>
-                            <h5 class="fw-bold mb-1" id="summaryRoomTitle">Discussion Room A</h5>
+                            <h5 class="fw-bold mb-1" id="summaryRoomTitle">Select a Study Room</h5>
                             <p class="text-muted small mb-3" id="summaryRoomMeta">
-                                <i class="bi bi-geo-alt me-1"></i>Level 2, East Wing &bull; Max 6 Students
+                                Choose a room from the dropdown to view its capacity and facilities.
                             </p>
-                            <div class="p-3 bg-light rounded-3 small mb-0">
-                                <div class="mb-1"><i class="bi bi-tv text-primary me-2"></i>43" Smart TV + HDMI</div>
-                                <div class="mb-1"><i class="bi bi-wifi text-primary me-2"></i>High-Speed Campus Wi-Fi</div>
-                                <div><i class="bi bi-plug text-primary me-2"></i>4 AC Wall Outlets</div>
+                            <div class="p-3 bg-light rounded-3 small mb-0" id="summaryFacilities">
+                                Facilities will appear here when a room is selected.
                             </div>
                         </div>
 
@@ -171,9 +187,11 @@ Click nbfs://nbhost/SystemFileSystem/Templates/JSP_Servlet/Html.html to edit thi
         </div>
     </div>
 
-     <!-- JAVASCRIPT SCRIPTS -->
+    <!-- JAVASCRIPT SCRIPTS -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="../assets/js/components.js"></script>
-    <script src="../assets/js/script.js"></script>
+    <script src="${pageContext.request.contextPath}/assets/js/components.js"></script>
+    <script src="${pageContext.request.contextPath}/assets/js/script.js"></script>
+</body>
+</html>
 </body>
 </html>

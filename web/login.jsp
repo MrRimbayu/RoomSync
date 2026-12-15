@@ -1,8 +1,6 @@
+<%@page contentType="text/html" pageEncoding="UTF-8"%>
+<%@taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core"%>
 <!DOCTYPE html>
-<!--
-Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
-Click nbfs://nbhost/SystemFileSystem/Templates/JSP_Servlet/Html.html to edit this template
--->
 <html lang="en">
 <head>
     <title>Login - RoomSync</title>
@@ -13,7 +11,7 @@ Click nbfs://nbhost/SystemFileSystem/Templates/JSP_Servlet/Html.html to edit thi
     <!-- Bootstrap Icons -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
     <!-- Shared Group Stylesheet -->
-    <link rel="stylesheet" href="assets/css/style.css">
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/style.css">
 </head>
 <body class="d-flex flex-column min-vh-100">
 
@@ -24,7 +22,7 @@ Click nbfs://nbhost/SystemFileSystem/Templates/JSP_Servlet/Html.html to edit thi
 
                 <!-- Brand Header -->
                 <div class="text-center mb-4">
-                    <a href="index.html" class="text-decoration-none d-inline-flex align-items-center justify-content-center mb-2">
+                    <a href="${pageContext.request.contextPath}/index.jsp" class="text-decoration-none d-inline-flex align-items-center justify-content-center mb-2">
                         <i class="bi bi-door-open-fill text-primary fs-2 me-2"></i>
                         <span class="fs-3 fw-bold text-dark">RoomSync</span>
                     </a>
@@ -36,18 +34,30 @@ Click nbfs://nbhost/SystemFileSystem/Templates/JSP_Servlet/Html.html to edit thi
                     <h5 class="fw-bold mb-1">Welcome Back</h5>
                     <p class="text-muted small mb-4">Sign in with your university ID and password.</p>
 
-                    <!-- Alert Message -->
-                    <div id="errorAlert" class="alert alert-danger py-2 small d-none" role="alert">
-                        <i class="bi bi-exclamation-circle me-1"></i><span id="errorText"></span>
-                    </div>
+                    <!-- Alert Messages from Servlet -->
+                    <c:if test="${not empty errorMessage}">
+                        <div id="errorAlert" class="alert alert-danger py-2 small" role="alert">
+                            <i class="bi bi-exclamation-circle me-1"></i>${errorMessage}
+                        </div>
+                    </c:if>
+                    <c:if test="${param.status == 'registered'}">
+                        <div class="alert alert-success py-2 small" role="alert">
+                            <i class="bi bi-check-circle me-1"></i>Account created! Please sign in.
+                        </div>
+                    </c:if>
+                    <c:if test="${param.status == 'loggedout'}">
+                        <div class="alert alert-info py-2 small" role="alert">
+                            <i class="bi bi-info-circle me-1"></i>You have been logged out successfully.
+                        </div>
+                    </c:if>
 
-                    <form action="student/student_dashboard.html" method="GET" id="loginForm">
+                    <form action="${pageContext.request.contextPath}/LoginServlet" method="POST" id="loginForm">
                         <!-- Role Selector -->
                         <div class="mb-3">
                             <label for="userRole" class="form-label fw-medium small">Login As</label>
-                            <select class="form-select" id="userRole" onchange="updateLoginDestination()">
-                                <option value="student" selected>Student</option>
-                                <option value="librarian">Librarian / Admin</option>
+                            <select class="form-select" id="userRole" name="role">
+                                <option value="Student" selected>Student</option>
+                                <option value="Librarian">Librarian / Admin</option>
                             </select>
                         </div>
 
@@ -56,7 +66,7 @@ Click nbfs://nbhost/SystemFileSystem/Templates/JSP_Servlet/Html.html to edit thi
                             <label for="userId" class="form-label fw-medium small">Student / Admin ID</label>
                             <div class="input-group">
                                 <span class="input-group-text bg-white"><i class="bi bi-person-badge text-muted"></i></span>
-                                <input type="text" class="form-control border-start-0" id="userId" placeholder="e.g. 1001" required>
+                                <input type="text" class="form-control border-start-0" id="userId" name="userId" placeholder="e.g. 2024123456" required>
                             </div>
                         </div>
 
@@ -67,13 +77,13 @@ Click nbfs://nbhost/SystemFileSystem/Templates/JSP_Servlet/Html.html to edit thi
                             </div>
                             <div class="input-group">
                                 <span class="input-group-text bg-white"><i class="bi bi-lock text-muted"></i></span>
-                                <input type="password" class="form-control border-start-0" id="password" placeholder="Enter your password" required>
+                                <input type="password" class="form-control border-start-0" id="password" name="password" placeholder="Enter your password" required>
                             </div>
                         </div>
 
                         <!-- Remember Me -->
                         <div class="form-check mb-4">
-                            <input class="form-check-input" type="checkbox" id="rememberMe">
+                            <input class="form-check-input" type="checkbox" id="rememberMe" name="rememberMe">
                             <label class="form-check-label small text-muted" for="rememberMe">
                                 Keep me signed in
                             </label>
@@ -87,23 +97,17 @@ Click nbfs://nbhost/SystemFileSystem/Templates/JSP_Servlet/Html.html to edit thi
                         </div>
                     </form>
 
-                    <div class="border-top mt-4 pt-3 small text-muted">
-                        <div class="fw-semibold mb-1">Test Accounts (No DB):</div>
-                        <div>Student: ID <code>2026119161</code> / Password <code>123456</code></div>
-                        <div>Librarian: ID <code>S12345</code> / Password <code>lib123</code></div>
-                    </div>
-
                     <hr class="my-4">
 
                     <p class="text-center small text-muted mb-0">
                         Don't have an account yet?
-                        <a href="register.html" class="fw-semibold text-decoration-none">Register here</a>
+                        <a href="${pageContext.request.contextPath}/register.jsp" class="fw-semibold text-decoration-none">Register here</a>
                     </p>
                 </div>
 
                 <!-- Back to Landing Page -->
                 <div class="text-center mt-3">
-                    <a href="index.html" class="text-decoration-none text-muted small">
+                    <a href="${pageContext.request.contextPath}/index.jsp" class="text-decoration-none text-muted small">
                         <i class="bi bi-arrow-left me-1"></i> Back to Home
                     </a>
                 </div>
@@ -121,6 +125,6 @@ Click nbfs://nbhost/SystemFileSystem/Templates/JSP_Servlet/Html.html to edit thi
 
     <!-- JAVASCRIPT SCRIPT -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="assets/js/script.js"></script>
+    <script src="${pageContext.request.contextPath}/assets/js/script.js"></script>
 </body>
 </html>

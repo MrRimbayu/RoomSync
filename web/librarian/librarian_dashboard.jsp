@@ -1,3 +1,12 @@
+<%@page contentType="text/html" pageEncoding="UTF-8"%>
+<%@taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core"%>
+<%@taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions"%>
+<c:if test="${empty sessionScope.currentUser || sessionScope.currentUser.role ne 'LIBRARIAN'}">
+    <c:redirect url="/login.jsp"/>
+</c:if>
+<c:if test="${roomList == null && bookingList == null}">
+    <c:redirect url="/BookingServlet?action=dashboard"/>
+</c:if>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -10,7 +19,7 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
 
     <!-- RoomSync Global Stylesheet -->
-    <link rel="stylesheet" href="../assets/css/style.css">
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/style.css">
 </head>
 <body>
 
@@ -33,9 +42,10 @@
 
             <div class="d-flex align-items-center gap-3">
                 <span class="badge bg-light text-dark border px-3 py-2 d-none d-sm-inline-block">
-                    <i class="bi bi-person-badge me-1 text-primary"></i> Librarian
+                    <i class="bi bi-person-badge me-1 text-primary"></i>
+                    <c:out value="${sessionScope.currentUser.fullName}" default="Librarian"/>
                 </span>
-                <a href="../login.html" class="btn btn-outline-danger btn-sm" onclick="logoutUser(); return false;">
+                <a href="${pageContext.request.contextPath}/LogoutServlet" class="btn btn-outline-danger btn-sm">
                     <i class="bi bi-box-arrow-right me-1"></i> Logout
                 </a>
             </div>
@@ -46,21 +56,34 @@
             <!-- Quick Action Buttons -->
             <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
                 <div>
-                    <h6 class="fw-semibold mb-0">Welcome back, Librarian</h6>
-                    <small class="text-muted">Here is today's summary of library discussion & study rooms.</small>
+                    <h6 class="fw-semibold mb-0">Welcome back, <c:out value="${sessionScope.currentUser.fullName}" default="Librarian"/></h6>
+                    <small class="text-muted">Here is today's summary of library discussion &amp; study rooms.</small>
                 </div>
                 <div class="d-flex flex-wrap gap-2">
-                    <a href="manage_rooms.html" class="btn btn-primary-roomsync btn-sm">
+                    <a href="${pageContext.request.contextPath}/RoomServlet?action=manage" class="btn btn-primary-roomsync btn-sm">
                         <i class="bi bi-building-gear me-1"></i> Manage Rooms
                     </a>
-                    <a href="daily_schedule.html" class="btn btn-outline-primary btn-sm rounded-3">
+                    <a href="${pageContext.request.contextPath}/BookingServlet?action=schedule" class="btn btn-outline-primary btn-sm rounded-3">
                         <i class="bi bi-calendar3 me-1"></i> Daily Schedule
                     </a>
-                    <a href="booking_analytics.html" class="btn btn-outline-secondary btn-sm rounded-3">
+                    <a href="${pageContext.request.contextPath}/BookingServlet?action=analytics" class="btn btn-outline-secondary btn-sm rounded-3">
                         <i class="bi bi-graph-up me-1"></i> Analytics
                     </a>
                 </div>
             </div>
+
+            <!-- Kiraan Statistik Bilik daripada JavaDB -->
+            <c:set var="totalRooms" value="${fn:length(roomList)}"/>
+            <c:set var="availableRooms" value="0"/>
+            <c:set var="maintenanceRooms" value="0"/>
+            <c:forEach var="r" items="${roomList}">
+                <c:if test="${r.roomStatus eq 'AVAILABLE'}">
+                    <c:set var="availableRooms" value="${availableRooms + 1}"/>
+                </c:if>
+                <c:if test="${r.roomStatus eq 'MAINTENANCE'}">
+                    <c:set var="maintenanceRooms" value="${maintenanceRooms + 1}"/>
+                </c:if>
+            </c:forEach>
 
             <!-- 4 Summary Stat Cards -->
             <div class="row g-3 mb-4">
@@ -70,8 +93,8 @@
                         <div class="d-flex justify-content-between align-items-start">
                             <div>
                                 <p class="text-muted small mb-1 fw-medium">Total Rooms</p>
-                                <h3 class="fw-bold mb-1">8</h3>
-                                <span class="small text-muted">Across 4 library floors</span>
+                                <h3 class="fw-bold mb-1">${totalRooms}</h3>
+                                <span class="small text-muted">Library discussion &amp; study rooms</span>
                             </div>
                             <div class="stat-icon bg-primary bg-opacity-10 text-primary">
                                 <i class="bi bi-door-closed"></i>
@@ -86,8 +109,8 @@
                         <div class="d-flex justify-content-between align-items-start">
                             <div>
                                 <p class="text-muted small mb-1 fw-medium">Total Bookings Today</p>
-                                <h3 class="fw-bold mb-1">5</h3>
-                                <span class="badge badge-confirmed rounded-pill px-2 py-1">-27.5% vs yesterday</span>
+                                <h3 class="fw-bold mb-1" id="kpiBookingsToday">0</h3>
+                                <span class="badge badge-confirmed rounded-pill px-2 py-1" id="kpiTotalBookingsAll">${fn:length(bookingList)} Total Records</span>
                             </div>
                             <div class="stat-icon bg-info bg-opacity-10 text-info">
                                 <i class="bi bi-calendar2-check"></i>
@@ -102,7 +125,7 @@
                         <div class="d-flex justify-content-between align-items-start">
                             <div>
                                 <p class="text-muted small mb-1 fw-medium">Available Rooms</p>
-                                <h3 class="fw-bold mb-1">4</h3>
+                                <h3 class="fw-bold mb-1">${availableRooms}</h3>
                                 <span class="badge badge-available rounded-pill px-2 py-1">Ready for booking</span>
                             </div>
                             <div class="stat-icon bg-success bg-opacity-10 text-success">
@@ -118,7 +141,7 @@
                         <div class="d-flex justify-content-between align-items-start">
                             <div>
                                 <p class="text-muted small mb-1 fw-medium">Rooms Under Maintenance</p>
-                                <h3 class="fw-bold mb-1">2</h3>
+                                <h3 class="fw-bold mb-1">${maintenanceRooms}</h3>
                                 <span class="badge badge-maintenance rounded-pill px-2 py-1">Temporarily closed</span>
                             </div>
                             <div class="stat-icon bg-danger bg-opacity-10 text-danger">
@@ -137,9 +160,9 @@
                         <div class="d-flex justify-content-between align-items-center mb-3">
                             <div>
                                 <h6 class="fw-bold mb-0">Booking Statistics</h6>
-                                <small class="text-muted">Daily room bookings over the past 7 days</small>
+                                <small class="text-muted">Daily room bookings over the past 7 days (JavaDB)</small>
                             </div>
-                            <a href="booking_analytics.html" class="btn btn-sm btn-outline-primary rounded-3">
+                            <a href="${pageContext.request.contextPath}/BookingServlet?action=analytics" class="btn btn-sm btn-outline-primary rounded-3">
                                 Full Report <i class="bi bi-arrow-right ms-1"></i>
                             </a>
                         </div>
@@ -155,9 +178,9 @@
                         <div class="d-flex justify-content-between align-items-center mb-3">
                             <div>
                                 <h6 class="fw-bold mb-0">Room Status Snapshot</h6>
-                                <small class="text-muted">Quick view of current room availability</small>
+                                <small class="text-muted">Live status of library rooms from JavaDB</small>
                             </div>
-                            <a href="manage_rooms.html" class="text-decoration-none small fw-semibold">View All</a>
+                            <a href="${pageContext.request.contextPath}/RoomServlet?action=manage" class="text-decoration-none small fw-semibold">View All</a>
                         </div>
 
                         <div class="table-responsive">
@@ -165,36 +188,39 @@
                                 <thead class="table-light">
                                     <tr class="small text-muted">
                                         <th>Room</th>
-                                        <th>Floor</th>
+                                        <th>Capacity</th>
                                         <th>Status</th>
                                     </tr>
                                 </thead>
                                 <tbody class="small">
-                                    <tr>
-                                        <td class="fw-semibold">Discussion Room A1</td>
-                                        <td>1st Floor</td>
-                                        <td><span class="badge badge-available rounded-pill px-2 py-1">Available</span></td>
-                                    </tr>
-                                    <tr>
-                                        <td class="fw-semibold">Discussion Room A2</td>
-                                        <td>1st Floor</td>
-                                        <td><span class="badge badge-confirmed rounded-pill px-2 py-1">Booked</span></td>
-                                    </tr>
-                                    <tr>
-                                        <td class="fw-semibold">Media Room B1</td>
-                                        <td>2nd Floor</td>
-                                        <td><span class="badge badge-maintenance rounded-pill px-2 py-1">Maintenance</span></td>
-                                    </tr>
-                                    <tr>
-                                        <td class="fw-semibold">Seminar Pod C1</td>
-                                        <td>3rd Floor</td>
-                                        <td><span class="badge badge-available rounded-pill px-2 py-1">Available</span></td>
-                                    </tr>
-                                    <tr>
-                                        <td class="fw-semibold">Quiet Study Room D2</td>
-                                        <td>4th Floor</td>
-                                        <td><span class="badge badge-maintenance rounded-pill px-2 py-1">Maintenance</span></td>
-                                    </tr>
+                                    <c:choose>
+                                        <c:when test="${empty roomList}">
+                                            <tr>
+                                                <td colspan="3" class="text-center text-muted py-4">No rooms found in database.</td>
+                                            </tr>
+                                        </c:when>
+                                        <c:otherwise>
+                                            <c:forEach var="r" items="${roomList}" end="5">
+                                                <tr>
+                                                    <td class="fw-semibold"><c:out value="${r.roomName}"/></td>
+                                                    <td>${r.capacity} Pax</td>
+                                                    <td>
+                                                        <c:choose>
+                                                            <c:when test="${r.roomStatus eq 'AVAILABLE'}">
+                                                                <span class="badge badge-available rounded-pill px-2 py-1">Available</span>
+                                                            </c:when>
+                                                            <c:when test="${r.roomStatus eq 'MAINTENANCE'}">
+                                                                <span class="badge badge-maintenance rounded-pill px-2 py-1">Maintenance</span>
+                                                            </c:when>
+                                                            <c:otherwise>
+                                                                <span class="badge badge-confirmed rounded-pill px-2 py-1"><c:out value="${r.roomStatus}"/></span>
+                                                            </c:otherwise>
+                                                        </c:choose>
+                                                    </td>
+                                                </tr>
+                                            </c:forEach>
+                                        </c:otherwise>
+                                    </c:choose>
                                 </tbody>
                             </table>
                         </div>
@@ -204,19 +230,30 @@
         </main>
 
         <!-- FOOTER -->
-            <footer class="py-3 text-center">
-                <div class="container">
-                    <span>&copy; 2026 RoomSync - Library Space Reservation and Management System</span>
-                </div>
-            </footer>
+        <footer class="py-3 text-center">
+            <div class="container">
+                <span>&copy; 2026 RoomSync - Library Space Reservation and Management System</span>
+            </div>
+        </footer>
     </div>
 </div>
 
 <!-- Bootstrap JS & Chart.js -->
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
-<script src="../assets/js/sidebar_librarian.js"></script>
-<script src="../assets/js/script.js"></script>
+<script src="${pageContext.request.contextPath}/assets/js/sidebar_librarian.js"></script>
+
+<!-- Suntik data sebelum script.js dijalankan -->
+<script>
+    window.ROOMSYNC_DATA = {
+        bookings: [
+            <c:forEach var="b" items="${bookingList}" varStatus="st">
+            { id: ${b.bookingId}, date: "${b.bookingDate}", status: "${b.bookingStatus}" }${!st.last ? ',' : ''}
+            </c:forEach>
+        ]
+    };
+</script>
+<script src="${pageContext.request.contextPath}/assets/js/script.js"></script>
 
 </body>
 </html>

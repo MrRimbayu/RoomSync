@@ -1,3 +1,5 @@
+<%@page contentType="text/html" pageEncoding="UTF-8"%>
+<%@taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core"%>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -9,7 +11,7 @@
     <!-- Bootstrap Icons -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
     <!-- Main Group Stylesheet -->
-    <link rel="stylesheet" href="assets/css/style.css">
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/style.css">
 </head>
 <body class="d-flex flex-column min-vh-100">
 
@@ -20,7 +22,7 @@
 
                 <!-- Logo and System Title -->
                 <div class="text-center mb-4">
-                    <a href="index.html" class="text-decoration-none d-inline-flex align-items-center justify-content-center mb-2">
+                    <a href="${pageContext.request.contextPath}/index.jsp" class="text-decoration-none d-inline-flex align-items-center justify-content-center mb-2">
                         <i class="bi bi-door-open-fill text-primary fs-2 me-2"></i>
                         <span class="fs-3 fw-bold text-dark">RoomSync</span>
                     </a>
@@ -32,35 +34,32 @@
                     <h5 class="fw-bold mb-1">Student &amp; Staff Registration</h5>
                     <p class="text-muted small mb-4">Fill in your details below to access library room reservations.</p>
 
-                    <!-- Error Message Box (Hidden by default) -->
-                    <div id="errorAlert" class="alert alert-danger py-2 small d-none" role="alert">
-                        <i class="bi bi-exclamation-circle me-1"></i><span id="errorText"></span>
-                    </div>
-
-                    <!-- Success Message Box (Hidden by default) -->
-                    <div id="successAlert" class="alert alert-success py-2 small d-none" role="alert">
-                        <i class="bi bi-check-circle me-1"></i><span id="successText"></span>
-                    </div>
+                    <!-- Error Message Box from Servlet -->
+                    <c:if test="${not empty errorMessage}">
+                        <div id="errorAlert" class="alert alert-danger py-2 small" role="alert">
+                            <i class="bi bi-exclamation-circle me-1"></i>${errorMessage}
+                        </div>
+                    </c:if>
 
                     <!-- Registration Form -->
-                    <form action="login.html" method="GET" id="registerForm">
+                    <form action="${pageContext.request.contextPath}/RegisterServlet" method="POST" id="registerForm">
                         <div class="row g-3">
                             <!-- Full Name Input -->
                             <div class="col-12">
                                 <label for="fullName" class="form-label fw-medium small">Full Name</label>
-                                <input type="text" class="form-control" id="fullName" placeholder="e.g. Ahmad Daniel Bin Razak" required>
+                                <input type="text" class="form-control" id="fullName" name="fullName" placeholder="e.g. Ahmad Daniel Bin Razak" required>
                             </div>
 
                             <!-- Student or Staff ID Input -->
                             <div class="col-md-6">
                                 <label for="userId" class="form-label fw-medium small">Student / Staff ID</label>
-                                <input type="text" class="form-control" id="userId" placeholder="e.g. 2024123456" required>
+                                <input type="text" class="form-control" id="userId" name="userId" placeholder="e.g. 2024123456" required>
                             </div>
 
                             <!-- Account Role Dropdown -->
                             <div class="col-md-6">
                                 <label for="role" class="form-label fw-medium small">Account Role</label>
-                                <select class="form-select" id="role" required>
+                                <select class="form-select" id="role" name="role" required>
                                     <option value="Student" selected>Student</option>
                                     <option value="Librarian">Librarian</option>
                                 </select>
@@ -69,25 +68,25 @@
                             <!-- University Email Input -->
                             <div class="col-12">
                                 <label for="email" class="form-label fw-medium small">University Email</label>
-                                <input type="email" class="form-control" id="email" placeholder="e.g. 2024123456@student.uitm.edu.my" required>
+                                <input type="email" class="form-control" id="email" name="email" placeholder="e.g. 2024123456@student.uitm.edu.my" required>
                             </div>
 
                             <!-- Faculty or Department Input -->
                             <div class="col-12">
                                 <label for="faculty" class="form-label fw-medium small">Faculty / Department</label>
-                                <input type="text" class="form-control" id="faculty" placeholder="e.g. College of Computing, Informatics and Mathematics" required>
+                                <input type="text" class="form-control" id="faculty" name="faculty" placeholder="e.g. College of Computing, Informatics and Mathematics" required>
                             </div>
 
                             <!-- Password Input -->
                             <div class="col-md-6">
                                 <label for="password" class="form-label fw-medium small">Password</label>
-                                <input type="password" class="form-control" id="password" placeholder="Create password" required>
+                                <input type="password" class="form-control" id="password" name="password" placeholder="Create password" required>
                             </div>
 
                             <!-- Confirm Password Input -->
                             <div class="col-md-6">
                                 <label for="confirmPassword" class="form-label fw-medium small">Confirm Password</label>
-                                <input type="password" class="form-control" id="confirmPassword" placeholder="Repeat password" required>
+                                <input type="password" class="form-control" id="confirmPassword" name="confirmPassword" placeholder="Repeat password" required>
                             </div>
                         </div>
 
@@ -112,13 +111,13 @@
                     <!-- Link to Login Page -->
                     <p class="text-center small text-muted mb-0">
                         Already have an account?
-                        <a href="login.html" class="fw-semibold text-decoration-none">Sign in here</a>
+                        <a href="${pageContext.request.contextPath}/login.jsp" class="fw-semibold text-decoration-none">Sign in here</a>
                     </p>
                 </div>
 
                 <!-- Back to Home Link -->
                 <div class="text-center mt-3">
-                    <a href="index.html" class="text-decoration-none text-muted small">
+                    <a href="${pageContext.request.contextPath}/index.jsp" class="text-decoration-none text-muted small">
                         <i class="bi bi-arrow-left me-1"></i> Back to Home
                     </a>
                 </div>
@@ -136,6 +135,6 @@
 
     <!-- Bootstrap JS and Main Group Script -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="assets/js/script.js"></script>
+    <script src="${pageContext.request.contextPath}/assets/js/script.js"></script>
 </body>
 </html>

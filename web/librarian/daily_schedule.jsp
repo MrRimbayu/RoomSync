@@ -1,3 +1,8 @@
+<%@page contentType="text/html" pageEncoding="UTF-8"%>
+<%@taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core"%>
+<c:if test="${empty sessionScope.currentUser || sessionScope.currentUser.role ne 'LIBRARIAN'}">
+    <c:redirect url="/login.jsp"/>
+</c:if>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -10,7 +15,7 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
 
     <!-- RoomSync Global Stylesheet -->
-    <link rel="stylesheet" href="../assets/css/style.css">
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/style.css">
 </head>
 <body>
 
@@ -32,7 +37,7 @@
             </div>
 
             <div class="d-flex align-items-center gap-2">
-                <a href="librarian_dashboard.html" class="btn btn-outline-secondary btn-sm">
+                <a href="${pageContext.request.contextPath}/librarian/librarian_dashboard.jsp" class="btn btn-outline-secondary btn-sm">
                     <i class="bi bi-arrow-left me-1"></i> Dashboard
                 </a>
             </div>
@@ -106,7 +111,7 @@
                     <table class="timeline-table w-100 mb-0">
                         <thead>
                             <tr>
-                                <th class="room-col">Room / Floor</th>
+                                <th class="room-col">Room / Capacity</th>
                                 <th>08:00 AM</th>
                                 <th>09:00 AM</th>
                                 <th>10:00 AM</th>
@@ -121,7 +126,7 @@
                             </tr>
                         </thead>
                         <tbody id="timelineBody">
-                            <!-- Dijana secara dinamik oleh JavaScript mengikut tarikh -->
+                            <!-- Dijana secara dinamik dari JavaDB -->
                         </tbody>
                     </table>
                 </div>
@@ -153,19 +158,19 @@
                             </tr>
                         </thead>
                         <tbody id="bookingTableBody" class="small">
-                            <!-- Dijana secara dinamik oleh JavaScript mengikut tarikh -->
+                            <!-- Dijana secara dinamik dari JavaDB -->
                         </tbody>
                     </table>
                 </div>
             </div>
         </main>
 
-          <!-- FOOTER -->
-            <footer class="py-3 text-center">
-                <div class="container">
-                    <span>&copy; 2026 RoomSync - Library Space Reservation and Management System</span>
-                </div>
-            </footer>
+        <!-- FOOTER -->
+        <footer class="py-3 text-center">
+            <div class="container">
+                <span>&copy; 2026 RoomSync - Library Space Reservation and Management System</span>
+            </div>
+        </footer>
 
     </div>
 </div>
@@ -200,7 +205,7 @@
                         <span class="detail-value" id="modalStudentName">-</span>
                     </div>
                     <div class="detail-item">
-                        <span class="detail-label"><i class="bi bi-card-text"></i>Student ID</span>
+                        <span class="detail-label"><i class="bi bi-card-text"></i>User ID</span>
                         <span class="detail-value" id="modalStudentId">-</span>
                     </div>
                     <div class="detail-item">
@@ -230,8 +235,35 @@
 
 <!-- Bootstrap JS & Custom Script -->
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-<script src="../assets/js/sidebar_librarian.js"></script>
-<script src="../assets/js/script.js"></script>
+<script src="${pageContext.request.contextPath}/assets/js/sidebar_librarian.js"></script>
+<script src="${pageContext.request.contextPath}/assets/js/script.js"></script>
 
+<script>
+    window.ROOMSYNC_DATA = {
+        rooms: [
+            <c:forEach var="r" items="${roomList}" varStatus="st">
+            { id: ${r.roomId}, name: "<c:out value='${r.roomName}'/>", capacity: ${r.capacity}, status: "<c:out value='${r.roomStatus}'/>" }${!st.last ? ',' : ''}
+            </c:forEach>
+        ],
+        bookings: [
+            <c:forEach var="b" items="${bookingList}" varStatus="st">
+            {
+                id: ${b.bookingId},
+                userId: ${b.userId},
+                studentName: "<c:out value='${b.userName}'/>",
+                roomId: ${b.roomId},
+                roomName: "<c:out value='${b.roomName}'/>",
+                date: "${b.bookingDate}",
+                startTime: "${b.startTime}",
+                endTime: "${b.endTime}",
+                pax: ${b.pax},
+                purpose: "<c:out value='${b.purpose}'/>",
+                status: "${b.bookingStatus}"
+            }${!st.last ? ',' : ''}
+            </c:forEach>
+        ]
+    };
+</script>
+<script src="${pageContext.request.contextPath}/assets/js/script.js"></script>
 </body>
 </html>

@@ -1,8 +1,9 @@
+<%@page contentType="text/html" pageEncoding="UTF-8"%>
+<%@taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core"%>
+<c:if test="${empty sessionScope.currentUser}">
+    <c:redirect url="/login.jsp"/>
+</c:if>
 <!DOCTYPE html>
-<!--
-Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
-Click nbfs://nbhost/SystemFileSystem/Templates/JSP_Servlet/Html.html to edit this template
--->
 <html lang="en">
 <head>
     <title>Student Dashboard - RoomSync</title>
@@ -13,7 +14,7 @@ Click nbfs://nbhost/SystemFileSystem/Templates/JSP_Servlet/Html.html to edit thi
     <!-- Bootstrap Icons -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
     <!-- Shared Group Stylesheet -->
-    <link rel="stylesheet" href="../assets/css/style.css">
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/style.css">
 </head>
 <body>
 
@@ -35,7 +36,7 @@ Click nbfs://nbhost/SystemFileSystem/Templates/JSP_Servlet/Html.html to edit thi
                 </div>
                 <div class="d-flex align-items-center gap-2">
                     <span class="badge bg-primary-subtle text-primary px-3 py-2 rounded-pill">
-                        <i class="bi bi-person-circle me-1"></i> Student
+                        <i class="bi bi-person-circle me-1"></i> ${sessionScope.currentUser.fullName}
                     </span>
                 </div>
             </header>
@@ -43,10 +44,10 @@ Click nbfs://nbhost/SystemFileSystem/Templates/JSP_Servlet/Html.html to edit thi
             <!-- Page Body -->
             <main class="container-fluid p-4">
                 
-                <!-- Welcome Banner (Removed duplicate top View Rooms & Create Booking buttons) -->
+                <!-- Welcome Banner -->
                 <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-3">
                     <div>
-                        <h3 class="fw-bold mb-1">Welcome back</h3>
+                        <h3 class="fw-bold mb-1">Welcome back, ${sessionScope.currentUser.fullName}</h3>
                         <p class="text-muted mb-0">Library Space Discussion Room &amp; Presentation Lab Portal</p>
                     </div>
                 </div>
@@ -62,12 +63,12 @@ Click nbfs://nbhost/SystemFileSystem/Templates/JSP_Servlet/Html.html to edit thi
                                     <i class="bi bi-hourglass-split"></i>
                                 </div>
                             </div>
-                            <h3 class="fw-bold mb-1">4.0 <span class="fs-6 fw-normal text-muted">/ 6.0 hrs used</span></h3>
+                            <h3 class="fw-bold mb-1">${usedHours != null ? usedHours : '0.0'} <span class="fs-6 fw-normal text-muted">/ 6.0 hrs used</span></h3>
                             <div class="progress mt-2" style="height: 8px;">
-                                <div class="progress-bar bg-primary" role="progressbar" style="width: 66.7%;"></div>
+                                <div class="progress-bar bg-primary" role="progressbar" style="width: ${quotaPercent != null ? quotaPercent : 0}%;"></div>
                             </div>
                             <small class="text-success mt-2 d-block">
-                                <i class="bi bi-check-circle me-1"></i>2.0 hours remaining for this week
+                                <i class="bi bi-check-circle me-1"></i>${remainingHours != null ? remainingHours : '6.0'} hours remaining for this week
                             </small>
                         </div>
                     </div>
@@ -81,9 +82,16 @@ Click nbfs://nbhost/SystemFileSystem/Templates/JSP_Servlet/Html.html to edit thi
                                     <i class="bi bi-calendar-check"></i>
                                 </div>
                             </div>
-                            <h3 class="fw-bold mb-1">2 <span class="fs-6 fw-normal text-muted">bookings</span></h3>
+                            <h3 class="fw-bold mb-1">${activeCount != null ? activeCount : 0} <span class="fs-6 fw-normal text-muted">bookings</span></h3>
                             <small class="text-muted mt-2 d-block">
-                                Next: <strong>Discussion Room A</strong> (20 Nov, 10:00 AM)
+                                <c:choose>
+                                    <c:when test="${not empty nextBooking}">
+                                        Next: <strong>${nextBooking.roomName}</strong> (${nextBooking.bookingDate}, ${nextBooking.startTime})
+                                    </c:when>
+                                    <c:otherwise>
+                                        No upcoming confirmed reservations
+                                    </c:otherwise>
+                                </c:choose>
                             </small>
                         </div>
                     </div>
@@ -97,8 +105,8 @@ Click nbfs://nbhost/SystemFileSystem/Templates/JSP_Servlet/Html.html to edit thi
                                     <i class="bi bi-door-open"></i>
                                 </div>
                             </div>
-                            <h3 class="fw-bold mb-1">5 <span class="fs-6 fw-normal text-muted">/ 8 rooms</span></h3>
-                            <a href="room_list.html" class="small text-decoration-none mt-2 d-inline-block">
+                            <h3 class="fw-bold mb-1">${availableRoomsCount != null ? availableRoomsCount : 0} <span class="fs-6 fw-normal text-muted">/ ${totalRoomsCount != null ? totalRoomsCount : 0} rooms</span></h3>
+                            <a href="${pageContext.request.contextPath}/RoomServlet?action=list" class="small text-decoration-none mt-2 d-inline-block">
                                 Browse available rooms <i class="bi bi-arrow-right"></i>
                             </a>
                         </div>
@@ -108,7 +116,7 @@ Click nbfs://nbhost/SystemFileSystem/Templates/JSP_Servlet/Html.html to edit thi
                 <!-- Quick Action Cards -->
                 <div class="row g-3 mb-4">
                     <div class="col-6 col-md-3">
-                        <a href="room_list.html" class="text-decoration-none">
+                        <a href="${pageContext.request.contextPath}/RoomServlet?action=list" class="text-decoration-none">
                             <div class="card card-roomsync card-hover p-3 text-center h-100">
                                 <i class="bi bi-grid-3x3-gap fs-3 text-primary mb-2"></i>
                                 <h6 class="fw-bold text-dark mb-1">View Rooms</h6>
@@ -117,7 +125,7 @@ Click nbfs://nbhost/SystemFileSystem/Templates/JSP_Servlet/Html.html to edit thi
                         </a>
                     </div>
                     <div class="col-6 col-md-3">
-                        <a href="booking_form.html?from=student_dashboard&cancel_to=student_dashboard" class="text-decoration-none">
+                        <a href="${pageContext.request.contextPath}/BookingServlet?action=form&from=student_dashboard" class="text-decoration-none">
                             <div class="card card-roomsync card-hover p-3 text-center h-100">
                                 <i class="bi bi-calendar-plus fs-3 text-success mb-2"></i>
                                 <h6 class="fw-bold text-dark mb-1">Create Booking</h6>
@@ -126,7 +134,7 @@ Click nbfs://nbhost/SystemFileSystem/Templates/JSP_Servlet/Html.html to edit thi
                         </a>
                     </div>
                     <div class="col-6 col-md-3">
-                        <a href="my_bookings.html" class="text-decoration-none">
+                        <a href="${pageContext.request.contextPath}/BookingServlet?action=myBookings" class="text-decoration-none">
                             <div class="card card-roomsync card-hover p-3 text-center h-100">
                                 <i class="bi bi-journal-text fs-3 text-info mb-2"></i>
                                 <h6 class="fw-bold text-dark mb-1">View Bookings</h6>
@@ -135,7 +143,7 @@ Click nbfs://nbhost/SystemFileSystem/Templates/JSP_Servlet/Html.html to edit thi
                         </a>
                     </div>
                     <div class="col-6 col-md-3">
-                        <a href="my_bookings.html" class="text-decoration-none">
+                        <a href="${pageContext.request.contextPath}/BookingServlet?action=myBookings" class="text-decoration-none">
                             <div class="card card-roomsync card-hover p-3 text-center h-100">
                                 <i class="bi bi-calendar-x fs-3 text-danger mb-2"></i>
                                 <h6 class="fw-bold text-dark mb-1">Cancel Booking</h6>
@@ -150,9 +158,9 @@ Click nbfs://nbhost/SystemFileSystem/Templates/JSP_Servlet/Html.html to edit thi
                     <div class="d-flex justify-content-between align-items-center mb-3">
                         <div>
                             <h5 class="fw-bold mb-0">Upcoming Reservations</h5>
-                            <small class="text-muted">Your scheduled library room sessions for this week</small>
+                            <small class="text-muted">Your scheduled library room sessions from database</small>
                         </div>
-                        <a href="my_bookings.html" class="btn btn-sm btn-outline-secondary">Manage All</a>
+                        <a href="${pageContext.request.contextPath}/BookingServlet?action=myBookings" class="btn btn-sm btn-outline-secondary">Manage All</a>
                     </div>
                     
                     <div class="table-responsive">
@@ -162,34 +170,49 @@ Click nbfs://nbhost/SystemFileSystem/Templates/JSP_Servlet/Html.html to edit thi
                                     <th>Room Name</th>
                                     <th>Date</th>
                                     <th>Time Slot</th>
-                                    <th>Duration</th>
+                                    <th>Pax</th>
                                     <th>Status</th>
                                     <th class="text-end">Actions</th>
                                 </tr>
                             </thead>
                             <tbody>
-                                <tr>
-                                    <td class="fw-semibold">Discussion Room A (Level 2)</td>
-                                    <td>20 Nov 2026</td>
-                                    <td>10:00 AM - 12:00 PM</td>
-                                    <td>2.0 hrs</td>
-                                    <td><span class="badge badge-confirmed px-2 py-1 rounded-pill">Confirmed</span></td>
-                                    <td class="text-end">
-                                        <a href="room_details.html?room_id=1" class="btn btn-sm btn-light border me-1">Details</a>
-                                        <a href="my_bookings.html" class="btn btn-sm btn-outline-danger">Cancel</a>
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <td class="fw-semibold">Presentation Lab 1 (Level 3)</td>
-                                    <td>22 Nov 2026</td>
-                                    <td>02:00 PM - 04:00 PM</td>
-                                    <td>2.0 hrs</td>
-                                    <td><span class="badge badge-confirmed px-2 py-1 rounded-pill">Confirmed</span></td>
-                                    <td class="text-end">
-                                        <a href="room_details.html?room_id=2" class="btn btn-sm btn-light border me-1">Details</a>
-                                        <a href="my_bookings.html" class="btn btn-sm btn-outline-danger">Cancel</a>
-                                    </td>
-                                </tr>
+                                <c:choose>
+                                    <c:when test="${not empty bookingList}">
+                                        <c:forEach var="b" items="${bookingList}">
+                                            <tr>
+                                                <td class="fw-semibold">${b.roomName}</td>
+                                                <td>${b.bookingDate}</td>
+                                                <td>${b.startTime} - ${b.endTime}</td>
+                                                <td>${b.pax} Students</td>
+                                                <td>
+                                                    <c:choose>
+                                                        <c:when test="${b.bookingStatus == 'CANCELLED'}">
+                                                            <span class="badge bg-secondary-subtle text-secondary px-2 py-1 rounded-pill">Cancelled</span>
+                                                        </c:when>
+                                                        <c:otherwise>
+                                                            <span class="badge badge-confirmed px-2 py-1 rounded-pill">${b.bookingStatus}</span>
+                                                        </c:otherwise>
+                                                    </c:choose>
+                                                </td>
+                                                <td class="text-end">
+                                                    <a href="${pageContext.request.contextPath}/RoomServlet?action=details&room_id=${b.roomId}" class="btn btn-sm btn-light border me-1">Details</a>
+                                                    <c:if test="${b.bookingStatus == 'CONFIRMED'}">
+                                                        <a href="${pageContext.request.contextPath}/BookingServlet?action=cancel&bookingId=${b.bookingId}" 
+                                                           class="btn btn-sm btn-outline-danger"
+                                                           onclick="return confirm('Cancel this reservation?');">Cancel</a>
+                                                    </c:if>
+                                                </td>
+                                            </tr>
+                                        </c:forEach>
+                                    </c:when>
+                                    <c:otherwise>
+                                        <tr>
+                                            <td colspan="6" class="text-center text-muted py-4">
+                                                No reservations found in database. Click <strong>Create Booking</strong> to reserve a room.
+                                            </td>
+                                        </tr>
+                                    </c:otherwise>
+                                </c:choose>
                             </tbody>
                         </table>
                     </div>
@@ -208,8 +231,8 @@ Click nbfs://nbhost/SystemFileSystem/Templates/JSP_Servlet/Html.html to edit thi
 
    <!-- SCRIPT JAVASCRIPT -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="../assets/js/components.js"></script>
-    <script src="../assets/js/script.js"></script>
+    <script src="${pageContext.request.contextPath}/assets/js/components.js"></script>
+    <script src="${pageContext.request.contextPath}/assets/js/script.js"></script>
     
 </body>
 </html>
