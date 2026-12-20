@@ -6,74 +6,75 @@ import com.roomsync.model.Room;
 import com.roomsync.model.RoomStatusHistory;
 import com.roomsync.model.User;
 import java.io.IOException;
+import java.util.List;
 import javax.servlet.ServletException;
 import javax.servlet.annotation.WebServlet;
-import javax.servlet.http.*;
+import javax.servlet.http.HttpServlet;
+import javax.servlet.http.HttpServletRequest;
+import javax.servlet.http.HttpServletResponse;
+import javax.servlet.http.HttpSession;
 
-@WebServlet(name = "AdminRoomServlet", urlPatterns = {"/AdminRoomServlet"})
+@WebServlet("/AdminRoomServlet")
 public class AdminRoomServlet extends HttpServlet {
-    private RoomDAO roomDAO = new RoomDAO();
-    private RoomStatusHistoryDAO historyDAO = new RoomStatusHistoryDAO();
+
+    private final RoomDAO roomDAO = new RoomDAO();
+    private final RoomStatusHistoryDAO historyDAO = new RoomStatusHistoryDAO();
 
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
-        String action = request.getParameter("action");
-        request.setAttribute("roomList", roomDAO.getAllRooms());
 
-        if ("statusPage".equals(action)) {
-            request.setAttribute("historyList", historyDAO.getAllHistory());
-            request.getRequestDispatcher("/librarian/update_room_status.jsp").forward(request, response);
-        } else {
-            request.getRequestDispatcher("/librarian/manage_rooms.jsp").forward(request, response);
+        HttpSession session = request.getSession(false);
+        if (session == null || session.getAttribute("currentUser") == null) {
+            response.sendRedirect(request.getContextPath() + "/login.jsp");
+            return;
         }
+
+        List<Room> rooms = roomDAO.getAllRooms();
+        List<RoomStatusHistory> statusLogs = historyDAO.getRecentLogs();
+
+        request.setAttribute("rooms", rooms);
+        request.setAttribute("statusLogs", statusLogs);
+        request.getRequestDispatcher("/librarian/update_room_status.jsp").forward(request, response);
     }
 
     @Override
     protected void doPost(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
-        request.setCharacterEncoding("UTF-8");
-        String action = request.getParameter("action");
 
         HttpSession session = request.getSession(false);
-        User currentUser = (session != null) ? (User) session.getAttribute("currentUser") : null;
-        int librarianId = (currentUser != null)
-                ? currentUser.getUserId()
-                : ((session != null && session.getAttribute("user_id") != null)
-                        ? (int) session.getAttribute("user_id") : 1);
+        if (session == null || session.getAttribute("currentUser") == null) {
+            response.sendRedirect(request.getContextPath() + "/login.jsp");
+            return;
+        }
 
-        if ("addRoom".equals(action)) {
-            Room r = new Room();
-            r.setRoomName(request.getParameter("room_name"));
-            r.setCapacity(Integer.parseInt(request.getParameter("capacity")));
-            r.setFacilities(request.getParameter("facilities"));
-            r.setRoomStatus("AVAILABLE");
-            roomDAO.addRoom(r, librarianId);
-            response.sendRedirect(request.getContextPath() + "/AdminRoomServlet?action=manage");
-
-        } else if ("deleteRoom".equals(action)) {
-            int roomId = Integer.parseInt(request.getParameter("room_id"));
-            roomDAO.deleteRoom(roomId);
-            response.sendRedirect(request.getContextPath() + "/AdminRoomServlet?action=manage");
-
-        } else if ("updateStatus".equals(action)) {
-            int roomId = Integer.parseInt(request.getParameter("room_id"));
-            String newStatus = request.getParameter("roomStatus").toUpperCase();
+        String action = request.getParameter("action");
+        if ("updateStatus".equals(action)) {
+            User currentUser = (User) session.getAttribute("currentUser");
+            int roomId = Integer.parseInt(request.getParameter("roomId"));
+            String newStatus = request.getParameter("newStatus");
             String reason = request.getParameter("reason");
 
-            Room existing = roomDAO.getRoomById(roomId);
-            String oldStatus = existing != null ? existing.getRoomStatus() : "AVAILABLE";
+            boolean updated = roomDAO.updateRoomStatus(roomId, newStatus);
+            if (updated) {
+                RoomStatusHistory log = new RoomStatusHistory();
+                log.setRoomId(roomId);
+                log.setNewStatus(newStatus);
+                log.setReason(reason);
+                log.setChangedBy(currentUser.getUserId());
+                historyDAO.insertLog(log);
 
-            if (roomDAO.updateRoomStatus(roomId, newStatus)) {
-                RoomStatusHistory h = new RoomStatusHistory();
-                h.setOldStatus(oldStatus);
-                h.setNewStatus(newStatus);
-                h.setReason(reason);
-                h.setRoomId(roomId);
-                h.setChangedBy(librarianId);
-                historyDAO.insertHistory(h);
+                request.setAttribute("successMessage", "Room status updated successfully.");
+            } else {
+                request.setAttribute("errorMessage", "Failed to update room status. Please try again.");
             }
-            response.sendRedirect(request.getContextPath() + "/AdminRoomServlet?action=statusPage");
         }
+
+        // Reload fresh rooms and logs for the JSP view
+        List<Room> rooms = roomDAO.getAllRooms();
+        List<RoomStatusHistory> statusLogs = historyDAO.getRecentLogs();
+        request.setAttribute("rooms", rooms);
+        request.setAttribute("statusLogs", statusLogs);
+        request.getRequestDispatcher("/librarian/update_room_status.jsp").forward(request, response);
     }
 }

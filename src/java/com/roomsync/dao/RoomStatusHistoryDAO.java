@@ -1,26 +1,28 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package com.roomsync.dao;
 
 import com.roomsync.model.RoomStatusHistory;
 import com.roomsync.util.DBConnection;
-import java.sql.*;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 
 public class RoomStatusHistoryDAO {
 
-    public boolean insertHistory(RoomStatusHistory h) {
-        String sql = "INSERT INTO roomstatushistory (old_status, new_status, reason, room_id, changed_by) VALUES (?, ?, ?, ?, ?)";
+    /**
+     * Inserts a new room status change log into the database.
+     */
+    public boolean insertLog(RoomStatusHistory log) {
+        String sql = "INSERT INTO room_status_history (room_id, new_status, reason, changed_by) "
+                   + "VALUES (?, ?, ?, ?)";
         try (Connection conn = DBConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, h.getOldStatus());
-            ps.setString(2, h.getNewStatus());
-            ps.setString(3, h.getReason());
-            ps.setInt(4, h.getRoomId());
-            ps.setInt(5, h.getChangedBy());
+            ps.setInt(1, log.getRoomId());
+            ps.setString(2, log.getNewStatus());
+            ps.setString(3, log.getReason());
+            ps.setInt(4, log.getChangedBy());
             return ps.executeUpdate() > 0;
         } catch (SQLException | ClassNotFoundException e) {
             e.printStackTrace();
@@ -28,27 +30,31 @@ public class RoomStatusHistoryDAO {
         }
     }
 
-    public List<RoomStatusHistory> getAllHistory() {
+    /**
+     * Retrieves the most recent room status update logs along with room name
+     * and the name of the librarian who made the change.
+     */
+    public List<RoomStatusHistory> getRecentLogs() {
         List<RoomStatusHistory> list = new ArrayList<>();
-        String sql = "SELECT h.*, r.room_name, u.full_name FROM roomstatushistory h " +
-                     "JOIN room r ON h.room_id = r.room_id " +
-                     "JOIN users u ON h.changed_by = u.user_id " +
-                     "ORDER BY h.changed_at DESC";
+        String sql = "SELECT h.*, r.room_name, u.full_name AS changed_by_name "
+                   + "FROM room_status_history h "
+                   + "JOIN room r ON h.room_id = r.room_id "
+                   + "LEFT JOIN users u ON h.changed_by = u.user_id "
+                   + "ORDER BY h.changed_at DESC";
         try (Connection conn = DBConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql);
              ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
-                RoomStatusHistory h = new RoomStatusHistory();
-                h.setHistoryId(rs.getInt("history_id"));
-                h.setOldStatus(rs.getString("old_status"));
-                h.setNewStatus(rs.getString("new_status"));
-                h.setReason(rs.getString("reason"));
-                h.setChangedAt(rs.getTimestamp("changed_at"));
-                h.setRoomId(rs.getInt("room_id"));
-                h.setChangedBy(rs.getInt("changed_by"));
-                h.setRoomName(rs.getString("room_name"));
-                h.setChangedByName(rs.getString("full_name"));
-                list.add(h);
+                RoomStatusHistory log = new RoomStatusHistory();
+                log.setHistoryId(rs.getInt("history_id"));
+                log.setRoomId(rs.getInt("room_id"));
+                log.setRoomName(rs.getString("room_name"));
+                log.setNewStatus(rs.getString("new_status"));
+                log.setReason(rs.getString("reason"));
+                log.setChangedBy(rs.getInt("changed_by"));
+                log.setChangedByName(rs.getString("changed_by_name"));
+                log.setChangedAt(rs.getTimestamp("changed_at"));
+                list.add(log);
             }
         } catch (SQLException | ClassNotFoundException e) {
             e.printStackTrace();

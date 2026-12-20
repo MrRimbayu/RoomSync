@@ -1,5 +1,6 @@
 <%@page contentType="text/html" pageEncoding="UTF-8"%>
 <%@taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core"%>
+<%@taglib prefix="fmt" uri="http://java.sun.com/jsp/jstl/fmt"%>
 <c:if test="${empty sessionScope.currentUser}">
     <c:redirect url="/login.jsp"/>
 </c:if>
@@ -24,11 +25,11 @@
 
         <!-- MAIN CONTENT AREA -->
         <div class="main-content">
-            
+
             <!-- Topbar with Collapsible Toggle Button -->
             <header class="topbar">
                 <div class="d-flex align-items-center gap-3">
-                    <button class="btn btn-light border" id="sidebarToggle" title="Toggle Sidebar">
+                    <button class="btn btn-light border" id="sidebarToggle" title="Toggle Sidebar" type="button">
                         <i class="bi bi-list"></i>
                     </button>
                     <h5 class="fw-bold mb-0">Book a Room</h5>
@@ -51,9 +52,10 @@
                 </div>
 
                 <!-- Error Message from Servlet -->
-                <c:if test="${not empty errorMessage}">
+                <c:set var="displayError" value="${not empty errorMessage ? errorMessage : error}"/>
+                <c:if test="${not empty displayError}">
                     <div class="alert alert-danger py-2 small" role="alert">
-                        <i class="bi bi-exclamation-circle me-1"></i>${errorMessage}
+                        <i class="bi bi-exclamation-circle me-1"></i><c:out value="${displayError}"/>
                     </div>
                 </c:if>
 
@@ -65,7 +67,18 @@
                     </div>
                     <div class="bg-white border rounded-3 px-3 py-2 small">
                         <span class="text-muted">Remaining Weekly Quota:</span>
-                        <strong class="text-primary ms-1">${remainingHours != null ? remainingHours : '6.0'} / 6.0 hrs</strong>
+                        <strong class="text-primary ms-1">
+                            <c:choose>
+                                <c:when test="${remainingQuota != null}">
+                                    <fmt:formatNumber value="${remainingQuota}" minFractionDigits="1" maxFractionDigits="1"/>
+                                </c:when>
+                                <c:when test="${remainingHours != null}">
+                                    <fmt:formatNumber value="${remainingHours}" minFractionDigits="1" maxFractionDigits="1"/>
+                                </c:when>
+                                <c:otherwise>6.0</c:otherwise>
+                            </c:choose>
+                            / <fmt:formatNumber value="${weeklyLimit != null ? weeklyLimit : 6.0}" minFractionDigits="1" maxFractionDigits="1"/> hrs
+                        </strong>
                     </div>
                 </div>
 
@@ -90,8 +103,9 @@
                                             <option value="" disabled ${empty selectedRoomId ? 'selected' : ''}>Choose a room...</option>
                                             <c:forEach var="r" items="${roomList}">
                                                 <c:if test="${r.roomStatus != 'MAINTENANCE'}">
-                                                    <option value="${r.roomId}" 
-                                                            data-capacity="${r.capacity}" 
+                                                    <option value="${r.roomId}"
+                                                            data-room-name="${r.roomName}"
+                                                            data-capacity="${r.capacity}"
                                                             data-facilities="${r.facilities}"
                                                             data-status="${r.roomStatus}"
                                                             ${selectedRoomId == r.roomId ? 'selected' : ''}>
@@ -143,7 +157,8 @@
 
                                 <div class="d-flex justify-content-end gap-2">
                                     <a href="${pageContext.request.contextPath}/RoomServlet?action=list" class="btn btn-light border">Cancel</a>
-                                    <button type="submit" class="btn btn-primary-roomsync">
+                                    <button type="submit" class="btn btn-primary-roomsync"
+                                            <c:if test="${(remainingQuota != null && remainingQuota <= 0) || (remainingHours != null && remainingHours <= 0)}">disabled</c:if>>
                                         <i class="bi bi-check-circle me-1"></i> Confirm Booking
                                     </button>
                                 </div>
@@ -191,7 +206,42 @@
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script src="${pageContext.request.contextPath}/assets/js/components.js"></script>
     <script src="${pageContext.request.contextPath}/assets/js/script.js"></script>
-</body>
-</html>
+    <script>
+        /**
+         * Updates the right-hand room summary card and pax max attribute
+         * whenever the user selects a room from the dropdown.
+         */
+        document.addEventListener("DOMContentLoaded", function () {
+            const roomSelect = document.getElementById("roomSelect");
+            const paxInput = document.getElementById("pax");
+            const summaryTitle = document.getElementById("summaryRoomTitle");
+            const summaryMeta = document.getElementById("summaryRoomMeta");
+            const summaryFacilities = document.getElementById("summaryFacilities");
+            const summaryBadge = document.getElementById("summaryStatusBadge");
+
+            function updateRoomSummary() {
+                const selectedOption = roomSelect.options[roomSelect.selectedIndex];
+                if (!selectedOption || !selectedOption.value) {
+                    return;
+                }
+
+                const roomName = selectedOption.getAttribute("data-room-name") || "Selected Room";
+                const capacity = selectedOption.getAttribute("data-capacity") || "30";
+                const facilities = selectedOption.getAttribute("data-facilities") || "Standard study amenities.";
+                const status = selectedOption.getAttribute("data-status") || "AVAILABLE";
+
+                summaryTitle.textContent = roomName;
+                summaryMeta.textContent = "Maximum capacity: " + capacity + " student(s).";
+                summaryFacilities.textContent = facilities;
+                summaryBadge.textContent = status.charAt(0) + status.slice(1).toLowerCase();
+                paxInput.max = capacity;
+            }
+
+            if (roomSelect) {
+                roomSelect.addEventListener("change", updateRoomSummary);
+                updateRoomSummary();
+            }
+        });
+    </script>
 </body>
 </html>

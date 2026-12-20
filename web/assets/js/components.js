@@ -3,7 +3,7 @@
    ========================================= */
 function getContextPath() {
     const pathParts = window.location.pathname.split('/');
-    // Contoh: /RoomSync/student/student_dashboard.jsp -> /RoomSync
+    // Example: /RoomSync/student/student_dashboard.jsp -> /RoomSync
     return pathParts.length > 1 && pathParts[1] ? '/' + pathParts[1] : '';
 }
 
@@ -11,11 +11,11 @@ function renderSidebar() {
     const sidebarContainer = document.getElementById('sidebarContainer');
     const ctx = getContextPath();
 
-    // 1. Masukkan HTML Sidebar terus ke dalam <div id="sidebarContainer">
+    // 1. Inject sidebar HTML into <div id="sidebarContainer">
     if (sidebarContainer) {
         sidebarContainer.innerHTML = `
             <aside class="sidebar" id="sidebar">
-                <a href="${ctx}/student/student_dashboard.jsp" class="sidebar-brand">
+                <a href="${ctx}/BookingServlet?action=dashboard" class="sidebar-brand">
                     <i class="bi bi-door-open-fill text-primary me-2"></i>
                     <span>RoomSync</span>
                 </a>
@@ -23,7 +23,7 @@ function renderSidebar() {
                 <div class="sidebar-nav">
                     <div class="sidebar-label">Student Menu</div>
                     <nav class="nav flex-column">
-                        <a href="${ctx}/student/student_dashboard.jsp" class="nav-link" data-page="dashboard">
+                        <a href="${ctx}/BookingServlet?action=dashboard" class="nav-link" data-page="dashboard">
                             <i class="bi bi-speedometer2"></i>
                             <span>Dashboard</span>
                         </a>
@@ -35,7 +35,7 @@ function renderSidebar() {
                             <i class="bi bi-calendar-plus"></i>
                             <span>Book a Room</span>
                         </a>
-                        <a href="${ctx}/BookingServlet?action=myBookings" class="nav-link" data-page="bookings">
+                        <a href="${ctx}/BookingServlet?action=my" class="nav-link" data-page="bookings">
                             <i class="bi bi-journal-check"></i>
                             <span>My Bookings</span>
                         </a>
@@ -51,7 +51,7 @@ function renderSidebar() {
             </aside>
         `;
 
-        // 2. Aktifkan menu mengikut halaman JSP atau parameter action Servlet semasa
+        // 2. Highlight active menu item based on current JSP or Servlet action
         const pathname = window.location.pathname;
         const params = new URLSearchParams(window.location.search);
         const action = params.get('action') || '';
@@ -64,9 +64,10 @@ function renderSidebar() {
             (pathname.includes('BookingServlet') && action === 'form')) {
             activeKey = 'book';
         } else if (pathname.includes('my_bookings.jsp') ||
-            (pathname.includes('BookingServlet') && (action === 'myBookings' || action === ''))) {
+            (pathname.includes('BookingServlet') && (action === 'my' || action === 'myBookings' || action === 'list' || action === ''))) {
             activeKey = 'bookings';
-        } else if (pathname.includes('student_dashboard.jsp')) {
+        } else if (pathname.includes('student_dashboard.jsp') ||
+            (pathname.includes('BookingServlet') && action === 'dashboard')) {
             activeKey = 'dashboard';
         }
 
@@ -78,7 +79,7 @@ function renderSidebar() {
     }
 }
 
-// 3. Fungsi Logout (Padam sesi pelayan melalui LogoutServlet & sesi pelayar)
+// 3. Logout handler (clears server session via LogoutServlet and client session storage)
 function logoutUser() {
     sessionStorage.removeItem('roomSyncCurrentUser');
     const ctx = getContextPath();

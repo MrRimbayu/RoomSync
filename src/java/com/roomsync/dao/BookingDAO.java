@@ -2,15 +2,26 @@ package com.roomsync.dao;
 
 import com.roomsync.model.Booking;
 import com.roomsync.util.DBConnection;
-import java.sql.*;
+import java.sql.Connection;
+import java.sql.Date;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Time;
+import java.time.DayOfWeek;
+import java.time.LocalDate;
+import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
 import java.util.List;
 
 public class BookingDAO {
 
+    /**
+     * Inserts a new confirmed booking record into the database.
+     */
     public boolean insertBooking(Booking b) {
-        String sql = "INSERT INTO booking (booking_date, pax, purpose, start_time, end_time, booking_status, user_id, room_id) " +
-                     "VALUES (?, ?, ?, ?, ?, 'CONFIRMED', ?, ?)";
+        String sql = "INSERT INTO booking (booking_date, pax, purpose, start_time, end_time, booking_status, user_id, room_id) "
+                   + "VALUES (?, ?, ?, ?, ?, 'CONFIRMED', ?, ?)";
         try (Connection conn = DBConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setDate(1, b.getBookingDate());
@@ -27,10 +38,13 @@ public class BookingDAO {
         }
     }
 
+    /**
+     * Retrieves all bookings made by a specific user.
+     */
     public List<Booking> getBookingsByUserId(int userId) {
         List<Booking> list = new ArrayList<>();
-        String sql = "SELECT b.*, r.room_name FROM booking b JOIN room r ON b.room_id = r.room_id " +
-                     "WHERE b.user_id = ? ORDER BY b.booking_date DESC, b.start_time DESC";
+        String sql = "SELECT b.*, r.room_name FROM booking b JOIN room r ON b.room_id = r.room_id "
+                   + "WHERE b.user_id = ? ORDER BY b.booking_date DESC, b.start_time DESC";
         try (Connection conn = DBConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, userId);
@@ -47,11 +61,14 @@ public class BookingDAO {
         return list;
     }
 
+    /**
+     * Retrieves all confirmed bookings for a specific room.
+     */
     public List<Booking> getConfirmedBookingsByRoomId(int roomId) {
         List<Booking> list = new ArrayList<>();
-        String sql = "SELECT b.*, r.room_name FROM booking b JOIN room r ON b.room_id = r.room_id " +
-                     "WHERE b.room_id = ? AND b.booking_status = 'CONFIRMED' " +
-                     "ORDER BY b.booking_date ASC, b.start_time ASC";
+        String sql = "SELECT b.*, r.room_name FROM booking b JOIN room r ON b.room_id = r.room_id "
+                   + "WHERE b.room_id = ? AND b.booking_status = 'CONFIRMED' "
+                   + "ORDER BY b.booking_date ASC, b.start_time ASC";
         try (Connection conn = DBConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, roomId);
@@ -68,9 +85,12 @@ public class BookingDAO {
         return list;
     }
 
+    /**
+     * Checks if a requested time slot overlaps with an existing confirmed booking.
+     */
     public boolean hasTimeConflict(int roomId, Date bookingDate, Time startTime, Time endTime) {
-        String sql = "SELECT 1 FROM booking WHERE room_id = ? AND booking_date = ? " +
-                     "AND booking_status = 'CONFIRMED' AND (start_time < ? AND end_time > ?)";
+        String sql = "SELECT 1 FROM booking WHERE room_id = ? AND booking_date = ? "
+                   + "AND booking_status = 'CONFIRMED' AND (start_time < ? AND end_time > ?)";
         try (Connection conn = DBConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, roomId);
@@ -86,19 +106,22 @@ public class BookingDAO {
         }
     }
 
+    /**
+     * Retrieves all bookings along with room name and user full name.
+     */
     public List<Booking> getAllBookings() {
         List<Booking> list = new ArrayList<>();
-        String sql = "SELECT b.*, r.room_name, u.full_name FROM booking b " +
-                     "JOIN room r ON b.room_id = r.room_id " +
-                     "JOIN users u ON b.user_id = u.user_id " +
-                     "ORDER BY b.booking_date DESC, b.start_time ASC";
+        String sql = "SELECT b.*, r.room_name, u.full_name FROM booking b "
+                   + "JOIN room r ON b.room_id = r.room_id "
+                   + "JOIN users u ON b.user_id = u.user_id "
+                   + "ORDER BY b.booking_date DESC, b.start_time ASC";
         try (Connection conn = DBConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql);
              ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
                 Booking b = mapBooking(rs);
                 b.setRoomName(rs.getString("room_name"));
-                b.setUserName(rs.getString("full_name")); // Pastikan getUserName() / setUserName() wujud dalam Booking.java
+                b.setUserName(rs.getString("full_name"));
                 list.add(b);
             }
         } catch (SQLException | ClassNotFoundException e) {
@@ -107,6 +130,9 @@ public class BookingDAO {
         return list;
     }
 
+    /**
+     * Cancels a booking by updating its status to CANCELLED.
+     */
     public boolean cancelBooking(int bookingId) {
         String sql = "UPDATE booking SET booking_status = 'CANCELLED' WHERE booking_id = ?";
         try (Connection conn = DBConnection.getConnection();
@@ -119,6 +145,66 @@ public class BookingDAO {
         }
     }
 
+    /**
+     * Calculates total confirmed booking hours used by a specific user
+     * in the current week (Monday to Sunday).
+     */
+    public double getWeeklyUsedHours(int userId) {
+        double usedHours = 0.0;
+
+        LocalDate today = LocalDate.now();
+        LocalDate weekStart = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+        LocalDate weekEnd = today.with(TemporalAdjusters.nextOrSame(DayOfWeek.SUNDAY));
+
+        String sql = "SELECT start_time, end_time FROM booking "
+                   + "WHERE user_id = ? "
+                   + "AND booking_status = 'CONFIRMED' "
+                   + "AND booking_date >= ? "
+                   + "AND booking_date <= ?";
+
+        try (Connection conn = DBConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, userId);
+            ps.setDate(2, Date.valueOf(weekStart));
+            ps.setDate(3, Date.valueOf(weekEnd));
+
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    Time start = rs.getTime("start_time");
+                    Time end = rs.getTime("end_time");
+                    if (start != null && end != null) {
+                        long diffMillis = end.getTime() - start.getTime();
+                        if (diffMillis > 0) {
+                            usedHours += diffMillis / (1000.0 * 60.0 * 60.0);
+                        }
+                    }
+                }
+            }
+        } catch (SQLException | ClassNotFoundException e) {
+            e.printStackTrace();
+        }
+        return usedHours;
+    }
+
+    /**
+     * Returns the remaining weekly booking quota (in hours) for a specific user.
+     */
+    public double getRemainingWeeklyQuota(int userId, double weeklyLimit) {
+        double usedHours = getWeeklyUsedHours(userId);
+        return Math.max(0.0, weeklyLimit - usedHours);
+    }
+
+    /**
+     * Checks whether the user has enough weekly quota remaining for the requested duration.
+     */
+    public boolean hasSufficientQuota(int userId, double requestedHours, double weeklyLimit) {
+        double usedHours = getWeeklyUsedHours(userId);
+        return (usedHours + requestedHours) <= weeklyLimit;
+    }
+
+    /**
+     * Maps a ResultSet row to a Booking model object.
+     */
     private Booking mapBooking(ResultSet rs) throws SQLException {
         Booking b = new Booking();
         b.setBookingId(rs.getInt("booking_id"));

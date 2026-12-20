@@ -1,37 +1,55 @@
-/* 
+/*
  * RoomSync Global UI & Page Scripts (Java Web MVC + JavaDB Edition)
- * Menggabungkan semua fungsi UI untuk halaman Pelajar & Pustakawan tanpa konflik DOM.
+ * Combines all UI functions for Student and Librarian pages without DOM conflicts.
  */
 
 document.addEventListener("DOMContentLoaded", function () {
-    // 1. Fungsi Global (Login, Register, Booking Form, Jadual)
+    // 1. Global Functions (Logout, Login, Register, Booking Form, Tables)
+    setupLogoutButtons();
     setupPasswordToggles();
     setupMinBookingDate();
     setupTableLiveSearch();
 
-    // 2. Halaman Pelajar: booking_form.jsp
+    // 2. Student Page: booking_form.jsp
     setupStudentBookingForm();
 
-    // 3. Halaman Pustakawan: librarian_dashboard.jsp
+    // 3. Librarian Page: librarian_dashboard.jsp
     setupLibrarianDashboard();
 
-    // 4. Halaman Pustakawan: manage_rooms.jsp
+    // 4. Librarian Page: manage_rooms.jsp
     setupManageRoomsPage();
 
-    // 5. Halaman Pustakawan: update_room_status.jsp
+    // 5. Librarian Page: update_room_status.jsp
     setupUpdateRoomStatusPage();
 
-    // 6. Halaman Pustakawan: daily_schedule.jsp
+    // 6. Librarian Page: daily_schedule.jsp
     setupDailySchedulePage();
 
-    // 7. Halaman Pustakawan: booking_analytics.jsp
+    // 7. Librarian Page: booking_analytics.jsp
     setupBookingAnalyticsPage();
 });
 
 /* ==========================================================================
-   1. FUNGSI GLOBAL (LOGIN, REGISTER, TARIKH MINIMUM & CARIAN JADUAL)
+   1. GLOBAL FUNCTIONS (LOGOUT, LOGIN, REGISTER, MIN DATE & TABLE SEARCH)
    ========================================================================== */
 
+/**
+ * Clears client-side session storage when any logout button is clicked
+ * so the redirect to LogoutServlet cleanly ends both client and server sessions.
+ */
+function setupLogoutButtons() {
+    const logoutElements = document.querySelectorAll("#topLogoutBtn, #logoutBtn, .logout-btn");
+    logoutElements.forEach((el) => {
+        el.addEventListener("click", function () {
+            sessionStorage.removeItem("roomSyncCurrentUser");
+            sessionStorage.clear();
+        });
+    });
+}
+
+/**
+ * Toggles password input visibility on login and registration forms.
+ */
 function setupPasswordToggles() {
     const toggleButtons = document.querySelectorAll("[data-toggle-password]");
     toggleButtons.forEach((btn) => {
@@ -52,6 +70,9 @@ function setupPasswordToggles() {
     });
 }
 
+/**
+ * Restricts booking date inputs to today or future dates.
+ */
 function setupMinBookingDate() {
     const dateInputs = document.querySelectorAll('input[type="date"]#bookingDate');
     if (dateInputs.length === 0) return;
@@ -69,6 +90,9 @@ function setupMinBookingDate() {
     });
 }
 
+/**
+ * Filters table rows dynamically based on live search input.
+ */
 function setupTableLiveSearch() {
     const searchInput = document.getElementById("tableSearchInput");
     const tableBody = document.getElementById("bookingTableBody") || document.getElementById("roomTableBody");
@@ -166,14 +190,14 @@ function setupLibrarianDashboard() {
 }
 
 /* ==========================================================================
-4. LIBRARIAN: MANAGE ROOMS (manage_rooms.jsp)
+   4. LIBRARIAN: MANAGE ROOMS (manage_rooms.jsp)
    ========================================================================== */
 
 function setupManageRoomsPage() {
     const roomsTable = document.getElementById("roomsTable");
     if (!roomsTable) return;
 
-    // 1. Isi Modal Edit apabila butang Edit diklik
+    // 1. Populate Edit Modal when Edit button is clicked
     document.querySelectorAll(".btn-edit-modal").forEach(function (btn) {
         btn.addEventListener("click", function () {
             document.getElementById("editRoomId").value = this.dataset.id;
@@ -184,7 +208,7 @@ function setupManageRoomsPage() {
         });
     });
 
-    // 2. Isi Modal Delete apabila butang Delete diklik
+    // 2. Populate Delete Modal when Delete button is clicked
     document.querySelectorAll(".btn-delete-modal").forEach(function (btn) {
         btn.addEventListener("click", function () {
             document.getElementById("deleteRoomId").value = this.dataset.id;
@@ -193,7 +217,7 @@ function setupManageRoomsPage() {
         });
     });
 
-    // 3. Penapis Carian & Butang Pill Status pada Jadual
+    // 3. Search Filter and Status Pill Buttons on the table
     const searchInput = document.getElementById("roomSearchInput");
     const pillButtons = document.querySelectorAll(".status-pill-btn");
     const rows = document.querySelectorAll(".room-item-row");
@@ -243,6 +267,7 @@ function setupManageRoomsPage() {
         searchInput.addEventListener("input", applyFilters);
     }
 }
+
 /* ==========================================================================
    5. LIBRARIAN: UPDATE ROOM STATUS (update_room_status.jsp)
    ========================================================================== */
@@ -495,11 +520,11 @@ function setupBookingAnalyticsPage() {
 
         const activeBookings = filtered.filter(b => b.status !== "CANCELLED");
 
-        // 1. KPI: Jumlah Tempahan
+        // 1. KPI: Total Reservations
         document.getElementById("kpiReservations").textContent = filtered.length;
         document.getElementById("kpiConfirmedSub").textContent = activeBookings.length + " Active / Confirmed";
 
-        // 2. KPI: Kadar Penggunaan & Purata Tempoh
+        // 2. KPI: Utilization Rate & Average Duration
         let totalHours = 0;
         activeBookings.forEach(b => totalHours += parseHours(b.startTime, b.endTime));
         const avgDur = activeBookings.length > 0 ? (totalHours / activeBookings.length) : 0;
@@ -508,7 +533,7 @@ function setupBookingAnalyticsPage() {
         document.getElementById("kpiUtilization").textContent = utilPct.toFixed(1) + "%";
         document.getElementById("kpiAvgDuration").textContent = "Avg. " + avgDur.toFixed(1) + " hrs per booking";
 
-        // 3. Kiraan Mengikut Bilik
+        // 3. Booking Count by Room
         const roomCounts = {};
         dbRooms.forEach(r => roomCounts[r.name] = 0);
         activeBookings.forEach(b => {
@@ -526,7 +551,7 @@ function setupBookingAnalyticsPage() {
         document.getElementById("kpiTopRoom").textContent = topRoom;
         document.getElementById("kpiTopRoomCount").textContent = topCount + " active bookings";
 
-        // 4. Waktu Puncak & Hari Paling Sibuk
+        // 4. Peak Hours & Busiest Day
         const hourSlots = [8, 10, 12, 14, 16, 18, 20];
         const hourLabels = ["08:00 AM", "10:00 AM", "12:00 PM", "02:00 PM", "04:00 PM", "06:00 PM", "08:00 PM"];
         const hourlyCounts = new Array(hourSlots.length).fill(0);
@@ -558,7 +583,7 @@ function setupBookingAnalyticsPage() {
         dayCounts.forEach((c, idx) => { if (c > dayCounts[maxDayIdx]) maxDayIdx = idx; });
         document.getElementById("kpiBusiestDay").textContent = "Busiest day: " + (dayCounts[maxDayIdx] > 0 ? dayNames[maxDayIdx] : "-");
 
-        // 5. Carta Bar (Total Bookings by Room)
+        // 5. Bar Chart (Total Bookings by Room)
         const roomLabels = Object.keys(roomCounts);
         const roomValues = Object.values(roomCounts);
         if (barChartInstance) barChartInstance.destroy();
@@ -581,7 +606,7 @@ function setupBookingAnalyticsPage() {
             }
         });
 
-        // 6. Carta Doughnut & Bar Kemajuan
+        // 6. Doughnut Chart & Progress Bars
         const colors = ["#2563eb", "#0dcaf0", "#198754", "#ffc107", "#6f42c1", "#fd7e14"];
         if (doughnutChartInstance) doughnutChartInstance.destroy();
         doughnutChartInstance = new Chart(document.getElementById("utilizationDoughnutChart"), {
@@ -616,7 +641,7 @@ function setupBookingAnalyticsPage() {
                 </div>`;
         }).join("");
 
-        // 7. Jadual Heatmap
+        // 7. Heatmap Table
         const heatmapBody = document.getElementById("heatmapBody");
         heatmapBody.innerHTML = hourLabels.map((lbl, rIdx) => {
             const cells = heatmapMatrix[rIdx].map(cnt => {
@@ -626,7 +651,7 @@ function setupBookingAnalyticsPage() {
             return `<tr><td class="time-col">${lbl}</td>${cells}</tr>`;
         }).join("");
 
-        // 8. Carta Garis Peak Booking Hours
+        // 8. Line Chart (Peak Booking Hours)
         if (peakChartInstance) peakChartInstance.destroy();
         peakChartInstance = new Chart(document.getElementById("peakHoursChart"), {
             type: "line",
