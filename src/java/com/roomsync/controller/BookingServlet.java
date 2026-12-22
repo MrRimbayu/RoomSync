@@ -37,6 +37,28 @@ public class BookingServlet extends HttpServlet {
         int userId = currentUser.getUserId();
         String action = request.getParameter("action");
 
+        // Route librarians to their dedicated pages with live DB data
+        if ("LIBRARIAN".equalsIgnoreCase(currentUser.getRole())) {
+            if ("dashboard".equalsIgnoreCase(action)) {
+                List<Room> allRooms = roomDAO.getAllRooms();
+                List<Booking> allBookings = bookingDAO.getAllBookings();
+                request.setAttribute("roomList", allRooms);
+                request.setAttribute("bookingList", allBookings);
+                request.getRequestDispatcher("/librarian/librarian_dashboard.jsp").forward(request, response);
+            } else if ("schedule".equalsIgnoreCase(action)) {
+                response.sendRedirect(request.getContextPath() + "/librarian/daily_schedule.jsp");
+            } else if ("analytics".equalsIgnoreCase(action)) {
+                response.sendRedirect(request.getContextPath() + "/librarian/booking_analytics.jsp");
+            } else {
+                List<Room> allRooms = roomDAO.getAllRooms();
+                List<Booking> allBookings = bookingDAO.getAllBookings();
+                request.setAttribute("roomList", allRooms);
+                request.setAttribute("bookingList", allBookings);
+                request.getRequestDispatcher("/librarian/librarian_dashboard.jsp").forward(request, response);
+            }
+            return;
+        }
+
         // Handle booking cancellation
         if ("cancel".equalsIgnoreCase(action)) {
             String bookingIdParam = request.getParameter("bookingId");

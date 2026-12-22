@@ -34,7 +34,7 @@ function renderSidebar() {
         <div class="sidebar-nav">
             <div class="sidebar-label">Librarian Menu</div>
             <nav class="nav flex-column">
-                <a href="${ctx}/BookingServlet?action=dashboard" class="nav-link" data-menu="dashboard">
+                <a href="${ctx}/librarian/librarian_dashboard.jsp" class="nav-link" data-menu="dashboard">
                     <i class="bi bi-speedometer2"></i>
                     <span>Dashboard</span>
                 </a>
@@ -42,11 +42,11 @@ function renderSidebar() {
                     <i class="bi bi-building-gear"></i>
                     <span>Manage Rooms</span>
                 </a>
-                <a href="${ctx}/BookingServlet?action=schedule" class="nav-link" data-menu="schedule">
+                <a href="${ctx}/librarian/daily_schedule.jsp" class="nav-link" data-menu="schedule">
                     <i class="bi bi-calendar-check"></i>
                     <span>Daily Schedule</span>
                 </a>
-                <a href="${ctx}/BookingServlet?action=analytics" class="nav-link" data-menu="analytics">
+                <a href="${ctx}/librarian/booking_analytics.jsp" class="nav-link" data-menu="analytics">
                     <i class="bi bi-bar-chart-line"></i>
                     <span>Analytics</span>
                 </a>
