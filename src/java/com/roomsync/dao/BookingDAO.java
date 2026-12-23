@@ -29,7 +29,7 @@ public class BookingDAO {
             ps.setString(3, b.getPurpose());
             ps.setTime(4, b.getStartTime());
             ps.setTime(5, b.getEndTime());
-            ps.setInt(6, b.getUserId());
+            ps.setString(6, b.getUserId());
             ps.setInt(7, b.getRoomId());
             return ps.executeUpdate() > 0;
         } catch (SQLException | ClassNotFoundException e) {
@@ -41,13 +41,13 @@ public class BookingDAO {
     /**
      * Retrieves all bookings made by a specific user.
      */
-    public List<Booking> getBookingsByUserId(int userId) {
+    public List<Booking> getBookingsByUserId(String userId) {
         List<Booking> list = new ArrayList<>();
         String sql = "SELECT b.*, r.room_name FROM booking b JOIN room r ON b.room_id = r.room_id "
                    + "WHERE b.user_id = ? ORDER BY b.booking_date DESC, b.start_time DESC";
         try (Connection conn = DBConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setInt(1, userId);
+            ps.setString(1, userId);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     Booking b = mapBooking(rs);
@@ -176,7 +176,7 @@ public class BookingDAO {
      * Calculates total confirmed booking hours used by a specific user
      * in the current week (Monday to Sunday).
      */
-    public double getWeeklyUsedHours(int userId) {
+    public double getWeeklyUsedHours(String userId) {
         double usedHours = 0.0;
 
         LocalDate today = LocalDate.now();
@@ -191,7 +191,7 @@ public class BookingDAO {
 
         try (Connection conn = DBConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setInt(1, userId);
+            ps.setString(1, userId);
             ps.setDate(2, Date.valueOf(weekStart));
             ps.setDate(3, Date.valueOf(weekEnd));
 
@@ -216,7 +216,7 @@ public class BookingDAO {
     /**
      * Returns the remaining weekly booking quota (in hours) for a specific user.
      */
-    public double getRemainingWeeklyQuota(int userId, double weeklyLimit) {
+    public double getRemainingWeeklyQuota(String userId, double weeklyLimit) {
         double usedHours = getWeeklyUsedHours(userId);
         return Math.max(0.0, weeklyLimit - usedHours);
     }
@@ -224,7 +224,7 @@ public class BookingDAO {
     /**
      * Checks whether the user has enough weekly quota remaining for the requested duration.
      */
-    public boolean hasSufficientQuota(int userId, double requestedHours, double weeklyLimit) {
+    public boolean hasSufficientQuota(String userId, double requestedHours, double weeklyLimit) {
         double usedHours = getWeeklyUsedHours(userId);
         return (usedHours + requestedHours) <= weeklyLimit;
     }
@@ -241,7 +241,7 @@ public class BookingDAO {
         b.setStartTime(rs.getTime("start_time"));
         b.setEndTime(rs.getTime("end_time"));
         b.setBookingStatus(rs.getString("booking_status"));
-        b.setUserId(rs.getInt("user_id"));
+        b.setUserId(rs.getString("user_id"));
         b.setRoomId(rs.getInt("room_id"));
         return b;
     }

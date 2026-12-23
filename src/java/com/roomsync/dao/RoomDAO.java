@@ -52,13 +52,13 @@ public class RoomDAO {
         return null;
     }
 
-    // Overload untuk keserasian dengan AdminRoomServlet
+    // Overload untuk keserasian dengan AdminRoomServlet (guna ID admin lalai jika perlu)
     public boolean addRoom(Room r) {
-        return addRoom(r, 1);
+        return addRoom(r, "ADMIN");
     }
 
     // Tambah bilik baharu + terus rekod ke dalam roomstatushistory
-    public boolean addRoom(Room r, int changedBy) {
+    public boolean addRoom(Room r, String changedBy) {
         String sql = "INSERT INTO room (room_name, capacity, facilities, room_status) VALUES (?, ?, ?, ?)";
         String logSql = "INSERT INTO roomstatushistory (old_status, new_status, reason, room_id, changed_by) VALUES (?, ?, ?, ?, ?)";
         String initialStatus = (r.getRoomStatus() != null && !r.getRoomStatus().isEmpty())
@@ -92,7 +92,7 @@ public class RoomDAO {
                         psLog.setString(2, initialStatus);
                         psLog.setString(3, "New Room Added — " + r.getRoomName() + " (" + r.getCapacity() + " Pax)");
                         psLog.setInt(4, newRoomId);
-                        psLog.setInt(5, changedBy);
+                        psLog.setString(5, changedBy);
                         psLog.executeUpdate();
                     }
                 }
@@ -109,13 +109,13 @@ public class RoomDAO {
         }
     }
 
-    // Overload untuk keserasian dengan AdminRoomServlet
+    // Overload untuk keserasian dengan AdminRoomServlet (guna ID admin lalai jika perlu)
     public boolean updateRoom(Room r) {
-        return updateRoom(r, 1);
+        return updateRoom(r, "ADMIN");
     }
 
     // Kemas kini maklumat/status bilik dari Manage Rooms + terus rekod ke roomstatushistory
-    public boolean updateRoom(Room r, int changedBy) {
+    public boolean updateRoom(Room r, String changedBy) {
         String selectOldSql = "SELECT room_name, capacity, facilities, room_status FROM room WHERE room_id = ?";
         String updateSql = "UPDATE room SET room_name = ?, capacity = ?, facilities = ?, room_status = ? WHERE room_id = ?";
         String logSql = "INSERT INTO roomstatushistory (old_status, new_status, reason, room_id, changed_by) VALUES (?, ?, ?, ?, ?)";
@@ -160,7 +160,7 @@ public class RoomDAO {
                     psLog.setString(2, r.getRoomStatus());
                     psLog.setString(3, reason);
                     psLog.setInt(4, r.getRoomId());
-                    psLog.setInt(5, changedBy);
+                    psLog.setString(5, changedBy);
                     psLog.executeUpdate();
                 }
 
@@ -202,7 +202,7 @@ public class RoomDAO {
     }
 
     // Kemas kini status bilik dari halaman Status Log & rekod sejarah ke dalam jadual roomstatushistory
-    public boolean updateRoomStatus(int roomId, String newStatus, String reason, int changedBy) {
+    public boolean updateRoomStatus(int roomId, String newStatus, String reason, String changedBy) {
         String selectOldSql = "SELECT room_status FROM room WHERE room_id = ?";
         String updateSql = "UPDATE room SET room_status = ? WHERE room_id = ?";
         String logSql = "INSERT INTO roomstatushistory (old_status, new_status, reason, room_id, changed_by) VALUES (?, ?, ?, ?, ?)";
@@ -231,7 +231,7 @@ public class RoomDAO {
                 psLog.setString(2, newStatus);
                 psLog.setString(3, reason);
                 psLog.setInt(4, roomId);
-                psLog.setInt(5, changedBy);
+                psLog.setString(5, changedBy);
                 psLog.executeUpdate();
 
                 conn.commit();
@@ -267,7 +267,7 @@ public class RoomDAO {
                 log.setReason(rs.getString("reason"));
                 log.setChangedAt(rs.getTimestamp("changed_at"));
                 log.setRoomId(rs.getInt("room_id"));
-                log.setChangedBy(rs.getInt("changed_by"));
+                log.setChangedBy(rs.getString("changed_by"));
                 log.setRoomName(rs.getString("room_name"));
                 log.setChangedByName(rs.getString("changed_by_name"));
                 list.add(log);

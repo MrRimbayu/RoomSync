@@ -12,7 +12,7 @@ public class Booking {
     private Time startTime;
     private Time endTime;
     private String bookingStatus;
-    private int userId;
+    private String userId;
     private int roomId;
 
     // Display fields populated via SQL JOIN queries
@@ -78,11 +78,11 @@ public class Booking {
         this.bookingStatus = bookingStatus;
     }
 
-    public int getUserId() {
+    public String getUserId() {
         return userId;
     }
 
-    public void setUserId(int userId) {
+    public void setUserId(String userId) {
         this.userId = userId;
     }
 

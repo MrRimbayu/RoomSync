@@ -15,14 +15,14 @@ public class RoomStatusHistoryDAO {
      * Inserts a new room status change log into the database.
      */
     public boolean insertLog(RoomStatusHistory log) {
-        String sql = "INSERT INTO room_status_history (room_id, new_status, reason, changed_by) "
+        String sql = "INSERT INTO roomstatushistory (room_id, new_status, reason, changed_by) "
                    + "VALUES (?, ?, ?, ?)";
         try (Connection conn = DBConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, log.getRoomId());
             ps.setString(2, log.getNewStatus());
             ps.setString(3, log.getReason());
-            ps.setInt(4, log.getChangedBy());
+            ps.setString(4, log.getChangedBy());
             return ps.executeUpdate() > 0;
         } catch (SQLException | ClassNotFoundException e) {
             e.printStackTrace();
@@ -37,7 +37,7 @@ public class RoomStatusHistoryDAO {
     public List<RoomStatusHistory> getRecentLogs() {
         List<RoomStatusHistory> list = new ArrayList<>();
         String sql = "SELECT h.*, r.room_name, u.full_name AS changed_by_name "
-                   + "FROM room_status_history h "
+                   + "FROM roomstatushistory h "
                    + "JOIN room r ON h.room_id = r.room_id "
                    + "LEFT JOIN users u ON h.changed_by = u.user_id "
                    + "ORDER BY h.changed_at DESC";
@@ -51,7 +51,7 @@ public class RoomStatusHistoryDAO {
                 log.setRoomName(rs.getString("room_name"));
                 log.setNewStatus(rs.getString("new_status"));
                 log.setReason(rs.getString("reason"));
-                log.setChangedBy(rs.getInt("changed_by"));
+                log.setChangedBy(rs.getString("changed_by"));
                 log.setChangedByName(rs.getString("changed_by_name"));
                 log.setChangedAt(rs.getTimestamp("changed_at"));
                 list.add(log);

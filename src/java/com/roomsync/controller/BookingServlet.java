@@ -34,7 +34,7 @@ public class BookingServlet extends HttpServlet {
         }
 
         User currentUser = (User) session.getAttribute("currentUser");
-        int userId = currentUser.getUserId();
+        String userId = currentUser.getUserId();
         String action = request.getParameter("action");
 
         // Route librarians to their dedicated pages with live DB data
@@ -180,7 +180,7 @@ public class BookingServlet extends HttpServlet {
         }
 
         User currentUser = (User) session.getAttribute("currentUser");
-        int userId = currentUser.getUserId();
+        String userId = currentUser.getUserId();
 
         try {
             int roomId = Integer.parseInt(request.getParameter("roomId"));
@@ -258,7 +258,7 @@ public class BookingServlet extends HttpServlet {
     /**
      * Attaches the logged-in student's weekly quota attributes to the request.
      */
-    private void attachQuotaAttributes(HttpServletRequest request, int userId) {
+    private void attachQuotaAttributes(HttpServletRequest request, String userId) {
         double usedHours = bookingDAO.getWeeklyUsedHours(userId);
         double remainingQuota = bookingDAO.getRemainingWeeklyQuota(userId, WEEKLY_QUOTA_LIMIT);
 
@@ -272,7 +272,7 @@ public class BookingServlet extends HttpServlet {
      * Reloads booking_form.jsp with quota data, room list, and an error message.
      */
     private void reloadFormWithError(HttpServletRequest request, HttpServletResponse response,
-                                     int userId, Integer selectedRoomId, String message)
+                                     String userId, Integer selectedRoomId, String message)
             throws ServletException, IOException {
         attachQuotaAttributes(request, userId);
         request.setAttribute("roomList", roomDAO.getAllRooms());

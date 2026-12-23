@@ -5,7 +5,7 @@
 package com.roomsync.model;
 
 public class User {
-    private int userId;
+    private String userId;
     private String fullName;
     private String email;
     private String faculty;
@@ -15,11 +15,11 @@ public class User {
     public User() {
     }
 
-    public int getUserId() {
+    public String getUserId() {
         return userId;
     }
 
-    public void setUserId(int userId) {
+    public void setUserId(String userId) {
         this.userId = userId;
     }
 

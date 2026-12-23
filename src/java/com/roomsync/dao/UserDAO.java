@@ -28,14 +28,15 @@ public class UserDAO {
     }
 
     public boolean registerUser(User user) {
-        String sql = "INSERT INTO users (full_name, email, faculty, password_hash, role) VALUES (?, ?, ?, ?, ?)";
+        String sql = "INSERT INTO users (user_id, full_name, email, faculty, password_hash, role) VALUES (?, ?, ?, ?, ?, ?)";
         try (Connection conn = DBConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, user.getFullName());
-            ps.setString(2, user.getEmail());
-            ps.setString(3, user.getFaculty());
-            ps.setString(4, hashPassword(user.getPasswordHash()));
-            ps.setString(5, user.getRole().toUpperCase());
+            ps.setString(1, user.getUserId());
+            ps.setString(2, user.getFullName());
+            ps.setString(3, user.getEmail());
+            ps.setString(4, user.getFaculty());
+            ps.setString(5, hashPassword(user.getPasswordHash()));
+            ps.setString(6, user.getRole().toUpperCase());
             return ps.executeUpdate() > 0;
         } catch (SQLException | ClassNotFoundException e) {
             e.printStackTrace();
@@ -43,32 +44,31 @@ public class UserDAO {
         }
     }
 
-    // Dikekalkan untuk keserasian jika ada fail lain memanggil 2 parameter
+    // Kept for backward compatibility if other files call the 2-parameter method
     public User loginUser(String loginId, String plainPassword) {
         return loginUser(loginId, plainPassword, null);
     }
 
-    // Menyokong log masuk menggunakan No. ID (sebelum '@') ATAU e-mel penuh + kata laluan biasa + peranan
+    // Direct login using user_id, password, and role
     public User loginUser(String loginId, String plainPassword, String role) {
         String cleanId = loginId.trim();
-        String sql = "SELECT * FROM users WHERE (LOWER(email) LIKE LOWER(?) OR LOWER(email) = LOWER(?)) AND password_hash = ?";
+        String sql = "SELECT * FROM users WHERE LOWER(user_id) = LOWER(?) AND password_hash = ?";
         if (role != null && !role.trim().isEmpty()) {
             sql += " AND UPPER(role) = UPPER(?)";
         }
 
         try (Connection conn = DBConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, cleanId + "@%");
-            ps.setString(2, cleanId);
-            ps.setString(3, hashPassword(plainPassword));
+            ps.setString(1, cleanId);
+            ps.setString(2, hashPassword(plainPassword));
             if (role != null && !role.trim().isEmpty()) {
-                ps.setString(4, role.trim());
+                ps.setString(3, role.trim());
             }
 
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
                     User u = new User();
-                    u.setUserId(rs.getInt("user_id"));
+                    u.setUserId(rs.getString("user_id"));
                     u.setFullName(rs.getString("full_name"));
                     u.setEmail(rs.getString("email"));
                     u.setFaculty(rs.getString("faculty"));

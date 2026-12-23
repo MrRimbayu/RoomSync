@@ -9,7 +9,7 @@ public class RoomStatusHistory {
     private String reason;
     private Timestamp changedAt;
     private int roomId;
-    private int changedBy;
+    private String changedBy;
 
     // Medan tambahan hasil JOIN untuk paparan JSP
     private String roomName;
@@ -58,10 +58,10 @@ public class RoomStatusHistory {
         this.roomId = roomId; 
     }
 
-    public int getChangedBy() { 
+    public String getChangedBy() { 
         return changedBy; 
     }
-    public void setChangedBy(int changedBy) { 
+    public void setChangedBy(String changedBy) { 
         this.changedBy = changedBy; 
     }
 

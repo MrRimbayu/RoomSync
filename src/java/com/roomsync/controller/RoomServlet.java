@@ -1,6 +1,8 @@
 package com.roomsync.controller;
 
+import com.roomsync.dao.BookingDAO;
 import com.roomsync.dao.RoomDAO;
+import com.roomsync.model.Booking;
 import com.roomsync.model.Room;
 import com.roomsync.model.RoomStatusHistory;
 import com.roomsync.model.User;
@@ -14,6 +16,7 @@ import javax.servlet.http.*;
 public class RoomServlet extends HttpServlet {
 
     private final RoomDAO roomDAO = new RoomDAO();
+    private final BookingDAO bookingDAO = new BookingDAO();
 
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
@@ -24,7 +27,10 @@ public class RoomServlet extends HttpServlet {
         if ("details".equals(action)) {
             int roomId = Integer.parseInt(request.getParameter("room_id"));
             Room room = roomDAO.getRoomById(roomId);
+            List<Booking> bookedList = bookingDAO.getConfirmedBookingsByRoomId(roomId);
+
             request.setAttribute("room", room);
+            request.setAttribute("roomBookings", bookedList);
             request.getRequestDispatcher("/student/room_details.jsp").forward(request, response);
 
         } else if ("manage".equals(action)) {
