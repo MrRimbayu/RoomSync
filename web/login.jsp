@@ -50,6 +50,11 @@
                             <i class="bi bi-info-circle me-1"></i>You have been logged out successfully.
                         </div>
                     </c:if>
+                    <c:if test="${param.status == 'password_reset'}">
+                        <div class="alert alert-success py-2 small" role="alert">
+                            <i class="bi bi-check-circle me-1"></i>Password reset successfully! Please sign in with your new password.
+                        </div>
+                    </c:if>
 
                     <form action="${pageContext.request.contextPath}/LoginServlet" method="POST" id="loginForm">
                         <!-- Role Selector -->
@@ -74,6 +79,7 @@
                         <div class="mb-3">
                             <div class="d-flex justify-content-between align-items-center">
                                 <label for="password" class="form-label fw-medium small mb-1">Password</label>
+                                <a href="${pageContext.request.contextPath}/reset_password.jsp" class="small text-decoration-none">Forgot password?</a>
                             </div>
                             <div class="input-group">
                                 <span class="input-group-text bg-white"><i class="bi bi-lock text-muted"></i></span>

@@ -1,7 +1,3 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package com.roomsync.controller;
 
 import com.roomsync.dao.UserDAO;
@@ -9,7 +5,9 @@ import com.roomsync.model.User;
 import java.io.IOException;
 import javax.servlet.ServletException;
 import javax.servlet.annotation.WebServlet;
-import javax.servlet.http.*;
+import javax.servlet.http.HttpServlet;
+import javax.servlet.http.HttpServletRequest;
+import javax.servlet.http.HttpServletResponse;
 
 @WebServlet(name = "RegisterServlet", urlPatterns = {"/RegisterServlet"})
 public class RegisterServlet extends HttpServlet {
@@ -32,7 +30,7 @@ public class RegisterServlet extends HttpServlet {
                 || fullName == null || fullName.trim().isEmpty()
                 || email == null || email.trim().isEmpty()
                 || password == null || password.isEmpty()) {
-            request.setAttribute("errorMessage", "Sila lengkapkan semua maklumat wajib.");
+            request.setAttribute("errorMessage", "Please complete all required fields.");
             request.getRequestDispatcher("/register.jsp").forward(request, response);
             return;
         }
@@ -43,8 +41,8 @@ public class RegisterServlet extends HttpServlet {
 
         User user = new User();
         user.setUserId(userId.trim());
-        user.setFullName(fullName.trim());
-        user.setEmail(email.trim());
+        user.setFullName(fullName.trim().toUpperCase());
+        user.setEmail(email.trim().toLowerCase());
         user.setFaculty(faculty != null ? faculty.trim() : "");
         user.setPasswordHash(password);
         user.setRole(role.trim().toUpperCase());
@@ -53,7 +51,7 @@ public class RegisterServlet extends HttpServlet {
         if (registered) {
             response.sendRedirect(request.getContextPath() + "/login.jsp?status=registered");
         } else {
-            request.setAttribute("errorMessage", "Pendaftaran gagal. No. ID atau e-mel mungkin telah digunakan.");
+            request.setAttribute("errorMessage", "Registration failed. The ID or email may already be in use.");
             request.getRequestDispatcher("/register.jsp").forward(request, response);
         }
     }

@@ -19,9 +19,42 @@ public class LoginServlet extends HttpServlet {
             throws ServletException, IOException {
         request.setCharacterEncoding("UTF-8");
 
-        String loginId = request.getParameter("userId");    // Matches name="userId" in login.jsp
-        String password = request.getParameter("password"); // Matches name="password" in login.jsp
-        String role = request.getParameter("role");         // Matches name="role" in login.jsp
+        String action = request.getParameter("action");
+
+        // --- RESET PASSWORD HANDLER ---
+        if ("resetPassword".equalsIgnoreCase(action)) {
+            String loginId = request.getParameter("userId");
+            String newPassword = request.getParameter("newPassword");
+            String confirmPassword = request.getParameter("confirmPassword");
+
+            if (loginId == null || loginId.trim().isEmpty()
+                    || newPassword == null || newPassword.isEmpty()
+                    || confirmPassword == null || confirmPassword.isEmpty()) {
+                request.setAttribute("errorMessage", "Please fill in all fields.");
+                request.getRequestDispatcher("/reset_password.jsp").forward(request, response);
+                return;
+            }
+
+            if (!newPassword.equals(confirmPassword)) {
+                request.setAttribute("errorMessage", "New Password and Confirm Password do not match.");
+                request.getRequestDispatcher("/reset_password.jsp").forward(request, response);
+                return;
+            }
+
+            boolean updated = userDAO.resetPassword(loginId.trim(), newPassword);
+            if (updated) {
+                response.sendRedirect(request.getContextPath() + "/login.jsp?status=password_reset");
+            } else {
+                request.setAttribute("errorMessage", "No account found matching that Student/Admin ID.");
+                request.getRequestDispatcher("/reset_password.jsp").forward(request, response);
+            }
+            return;
+        }
+
+        // --- NORMAL LOGIN HANDLER ---
+        String loginId = request.getParameter("userId");
+        String password = request.getParameter("password");
+        String role = request.getParameter("role");
 
         if (loginId == null || loginId.trim().isEmpty() || password == null || password.isEmpty()) {
             request.setAttribute("errorMessage", "Please enter your Student/Admin ID and password.");
@@ -39,7 +72,6 @@ public class LoginServlet extends HttpServlet {
             if ("LIBRARIAN".equalsIgnoreCase(user.getRole())) {
                 response.sendRedirect(request.getContextPath() + "/librarian/librarian_dashboard.jsp");
             } else {
-                // Redirect students through BookingServlet so dashboard loads live DB data
                 response.sendRedirect(request.getContextPath() + "/BookingServlet?action=dashboard");
             }
         } else {

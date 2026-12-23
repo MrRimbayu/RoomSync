@@ -1,16 +1,18 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package com.roomsync.dao;
 
 import com.roomsync.model.User;
 import com.roomsync.util.DBConnection;
 import java.security.MessageDigest;
-import java.sql.*;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
 
 public class UserDAO {
 
+    /**
+     * Hashes a plain-text password using SHA-256.
+     */
     public static String hashPassword(String password) {
         try {
             MessageDigest md = MessageDigest.getInstance("SHA-256");
@@ -18,7 +20,9 @@ public class UserDAO {
             StringBuilder sb = new StringBuilder();
             for (byte b : hash) {
                 String hex = Integer.toHexString(0xff & b);
-                if (hex.length() == 1) sb.append('0');
+                if (hex.length() == 1) {
+                    sb.append('0');
+                }
                 sb.append(hex);
             }
             return sb.toString();
@@ -27,6 +31,9 @@ public class UserDAO {
         }
     }
 
+    /**
+     * Registers a new user account in Apache Derby.
+     */
     public boolean registerUser(User user) {
         String sql = "INSERT INTO users (user_id, full_name, email, faculty, password_hash, role) VALUES (?, ?, ?, ?, ?, ?)";
         try (Connection conn = DBConnection.getConnection();
@@ -44,25 +51,31 @@ public class UserDAO {
         }
     }
 
-    // Kept for backward compatibility if other files call the 2-parameter method
+    /**
+     * Kept for compatibility if other classes call loginUser with 2 parameters.
+     */
     public User loginUser(String loginId, String plainPassword) {
         return loginUser(loginId, plainPassword, null);
     }
 
-    // Direct login using user_id, password, and role
+    /**
+     * Authenticates a user using either their ID prefix (before '@') or full email,
+     * along with plain-text password and optional role filter.
+     */
     public User loginUser(String loginId, String plainPassword, String role) {
         String cleanId = loginId.trim();
-        String sql = "SELECT * FROM users WHERE LOWER(user_id) = LOWER(?) AND password_hash = ?";
+        String sql = "SELECT * FROM users WHERE (LOWER(email) LIKE LOWER(?) OR LOWER(email) = LOWER(?)) AND password_hash = ?";
         if (role != null && !role.trim().isEmpty()) {
             sql += " AND UPPER(role) = UPPER(?)";
         }
 
         try (Connection conn = DBConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, cleanId);
-            ps.setString(2, hashPassword(plainPassword));
+            ps.setString(1, cleanId + "@%");
+            ps.setString(2, cleanId);
+            ps.setString(3, hashPassword(plainPassword));
             if (role != null && !role.trim().isEmpty()) {
-                ps.setString(3, role.trim());
+                ps.setString(4, role.trim());
             }
 
             try (ResultSet rs = ps.executeQuery()) {
@@ -80,5 +93,25 @@ public class UserDAO {
             e.printStackTrace();
         }
         return null;
+    }
+
+    /**
+     * Updates a user's password hash in Apache Derby using their Student/Admin ID
+     * (email prefix before '@') or full email address.
+     */
+    public boolean resetPassword(String loginId, String newPlainPassword) {
+        String cleanId = loginId.trim();
+        String sql = "UPDATE users SET password_hash = ? "
+                   + "WHERE LOWER(email) LIKE LOWER(?) OR LOWER(email) = LOWER(?)";
+        try (Connection conn = DBConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, hashPassword(newPlainPassword));
+            ps.setString(2, cleanId + "@%");
+            ps.setString(3, cleanId);
+            return ps.executeUpdate() > 0;
+        } catch (SQLException | ClassNotFoundException e) {
+            e.printStackTrace();
+            return false;
+        }
     }
 }

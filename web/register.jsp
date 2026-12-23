@@ -44,10 +44,10 @@
                     <!-- Registration Form -->
                     <form action="${pageContext.request.contextPath}/RegisterServlet" method="POST" id="registerForm">
                         <div class="row g-3">
-                            <!-- Full Name Input -->
+                            <!-- Full Name Input (auto ALL CAPS as user types) -->
                             <div class="col-12">
                                 <label for="fullName" class="form-label fw-medium small">Full Name</label>
-                                <input type="text" class="form-control" id="fullName" name="fullName" placeholder="e.g. Ahmad Daniel Bin Razak" required>
+                                <input type="text" class="form-control" id="fullName" name="fullName" placeholder="e.g. AHMAD DANIEL BIN RAZAK" required>
                             </div>
 
                             <!-- Student or Staff ID Input -->
@@ -65,7 +65,7 @@
                                 </select>
                             </div>
 
-                            <!-- University Email Input -->
+                            <!-- University Email Input (placeholder updates based on role) -->
                             <div class="col-12">
                                 <label for="email" class="form-label fw-medium small">University Email</label>
                                 <input type="email" class="form-control" id="email" name="email" placeholder="e.g. 2024123456@student.uitm.edu.my" required>
@@ -80,13 +80,23 @@
                             <!-- Password Input -->
                             <div class="col-md-6">
                                 <label for="password" class="form-label fw-medium small">Password</label>
-                                <input type="password" class="form-control" id="password" name="password" placeholder="Create password" required>
+                                <div class="input-group">
+                                    <input type="password" class="form-control border-end-0" id="password" name="password" placeholder="Create password" required>
+                                    <span class="input-group-text bg-white border-start-0" style="cursor: pointer;" onclick="togglePassword('password', 'togglePasswordIcon')" role="button" aria-label="Show or hide password">
+                                        <i class="bi bi-eye text-muted" id="togglePasswordIcon"></i>
+                                    </span>
+                                </div>
                             </div>
 
                             <!-- Confirm Password Input -->
                             <div class="col-md-6">
                                 <label for="confirmPassword" class="form-label fw-medium small">Confirm Password</label>
-                                <input type="password" class="form-control" id="confirmPassword" name="confirmPassword" placeholder="Repeat password" required>
+                                <div class="input-group">
+                                    <input type="password" class="form-control border-end-0" id="confirmPassword" name="confirmPassword" placeholder="Repeat password" required>
+                                    <span class="input-group-text bg-white border-start-0" style="cursor: pointer;" onclick="togglePassword('confirmPassword', 'toggleConfirmIcon')" role="button" aria-label="Show or hide confirm password">
+                                        <i class="bi bi-eye text-muted" id="toggleConfirmIcon"></i>
+                                    </span>
+                                </div>
                             </div>
                         </div>
 
@@ -136,5 +146,43 @@
     <!-- Bootstrap JS and Main Group Script -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script src="${pageContext.request.contextPath}/assets/js/script.js"></script>
+    <script>
+        // Auto-uppercase Full Name to ALL CAPS as the user types
+        document.getElementById('fullName').addEventListener('input', function () {
+            const start = this.selectionStart;
+            const end = this.selectionEnd;
+            this.value = this.value.toUpperCase();
+            this.setSelectionRange(start, end);
+        });
+
+        // Change email placeholder based on selected role
+        const roleSelect = document.getElementById('role');
+        const emailInput = document.getElementById('email');
+
+        function updateEmailPlaceholder() {
+            if (roleSelect.value === 'Librarian') {
+                emailInput.placeholder = 'e.g. 2024123456@uitm.edu.my';
+            } else {
+                emailInput.placeholder = 'e.g. 2024123456@student.uitm.edu.my';
+            }
+        }
+
+        roleSelect.addEventListener('change', updateEmailPlaceholder);
+        updateEmailPlaceholder();
+
+        function togglePassword(inputId, iconId) {
+            const input = document.getElementById(inputId);
+            const icon = document.getElementById(iconId);
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.classList.remove('bi-eye');
+                icon.classList.add('bi-eye-slash');
+            } else {
+                input.type = 'password';
+                icon.classList.remove('bi-eye-slash');
+                icon.classList.add('bi-eye');
+            }
+        }
+    </script>
 </body>
 </html>
