@@ -615,84 +615,100 @@ footer {
     align-items: center;
     gap: 0.35rem;
 }
-<!-- Gaya Khas Butang Pill Status -->
-    .status-pill-btn {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        padding: 6px 14px;
-        font-size: 0.83rem;
-        font-weight: 600;
-        border-radius: 50rem !important;
-        border: 1.5px solid #e2e8f0;
-        cursor: pointer;
-        transition: all 0.2s ease;
-        white-space: nowrap;
-    }
-    .status-pill-btn:hover {
-        transform: translateY(-1px);
-        box-shadow: 0 3px 8px rgba(15, 23, 42, 0.08);
-    }
-    .status-dot {
-        width: 8px;
-        height: 8px;
-        border-radius: 50%;
-        display: inline-block;
-    }
-    /* All */
-    .status-pill-btn.pill-all {
-        background-color: #f1f5f9;
-        color: #334155;
-        border-color: #cbd5e1;
-    }
-    .status-pill-btn.pill-all.active {
-        background-color: #0f172a;
-        color: #ffffff;
-        border-color: #0f172a;
-        box-shadow: 0 4px 10px rgba(15, 23, 42, 0.22);
-    }
-    /* Available - Hijau */
-    .status-pill-btn.pill-available {
-        background-color: #dcfce7;
-        color: #166534;
-        border-color: #bbf7d0;
-    }
-    .status-pill-btn.pill-available.active {
-        background-color: #16a34a;
-        color: #ffffff;
-        border-color: #16a34a;
-        box-shadow: 0 4px 10px rgba(22, 163, 74, 0.28);
-    }
-    .status-pill-btn.pill-available.active .status-dot {
-        background-color: #ffffff !important;
-    }
-    /* Occupied - Biru */
-    .status-pill-btn.pill-occupied {
-        background-color: #dbeafe;
-        color: #1e40af;
-        border-color: #bfdbfe;
-    }
-    .status-pill-btn.pill-occupied.active {
-        background-color: #2563eb;
-        color: #ffffff;
-        border-color: #2563eb;
-        box-shadow: 0 4px 10px rgba(37, 99, 235, 0.28);
-    }
-    .status-pill-btn.pill-occupied.active .status-dot {
-        background-color: #ffffff !important;
-    }
-    /* Maintenance - Merah */
-    .status-pill-btn.pill-maintenance {
-        background-color: #fee2e2;
-        color: #991b1b;
-        border-color: #fecaca;
-    }
-    .status-pill-btn.pill-maintenance.active {
-        background-color: #dc2626;
-        color: #ffffff;
-        border-color: #dc2626;
-        box-shadow: 0 4px 10px rgba(220, 38, 38, 0.28);
-    }
-    .status-pill-btn.pill-maintenance.active .status-dot {
-        background-color: #ffffff !important;
-    }
+
+/* =========================================
+   Gaya Khas Butang Pill Status
+   ========================================= */
+.status-pill-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 14px;
+    font-size: 0.83rem;
+    font-weight: 600;
+    border-radius: 50rem !important;
+    border: 1.5px solid #e2e8f0;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    white-space: nowrap;
+}
+
+.status-pill-btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 3px 8px rgba(15, 23, 42, 0.08);
+}
+
+.status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    display: inline-block;
+}
+
+/* All */
+.status-pill-btn.pill-all {
+    background-color: #f1f5f9;
+    color: #334155;
+    border-color: #cbd5e1;
+}
+
+.status-pill-btn.pill-all.active {
+    background-color: #0f172a;
+    color: #ffffff;
+    border-color: #0f172a;
+    box-shadow: 0 4px 10px rgba(15, 23, 42, 0.22);
+}
+
+/* Available - Hijau */
+.status-pill-btn.pill-available {
+    background-color: #dcfce7;
+    color: #166534;
+    border-color: #bbf7d0;
+}
+
+.status-pill-btn.pill-available.active {
+    background-color: #16a34a;
+    color: #ffffff;
+    border-color: #16a34a;
+    box-shadow: 0 4px 10px rgba(22, 163, 74, 0.28);
+}
+
+.status-pill-btn.pill-available.active .status-dot {
+    background-color: #ffffff !important;
+}
+
+/* Occupied - Biru */
+.status-pill-btn.pill-occupied {
+    background-color: #dbeafe;
+    color: #1e40af;
+    border-color: #bfdbfe;
+}
+
+.status-pill-btn.pill-occupied.active {
+    background-color: #2563eb;
+    color: #ffffff;
+    border-color: #2563eb;
+    box-shadow: 0 4px 10px rgba(37, 99, 235, 0.28);
+}
+
+.status-pill-btn.pill-occupied.active .status-dot {
+    background-color: #ffffff !important;
+}
+
+/* Maintenance - Merah */
+.status-pill-btn.pill-maintenance {
+    background-color: #fee2e2;
+    color: #991b1b;
+    border-color: #fecaca;
+}
+
+.status-pill-btn.pill-maintenance.active {
+    background-color: #dc2626;
+    color: #ffffff;
+    border-color: #dc2626;
+    box-shadow: 0 4px 10px rgba(220, 38, 38, 0.28);
+}
+
+.status-pill-btn.pill-maintenance.active .status-dot {
+    background-color: #ffffff !important;
+}

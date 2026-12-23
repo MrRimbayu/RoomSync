@@ -1,6 +1,7 @@
 <%@page contentType="text/html" pageEncoding="UTF-8"%>
 <%@taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core"%>
 <%@taglib prefix="fmt" uri="http://java.sun.com/jsp/jstl/fmt"%>
+<%@taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions"%>
 <c:if test="${empty sessionScope.currentUser}">
     <c:redirect url="/login.jsp"/>
 </c:if>
@@ -94,8 +95,10 @@
                                         <input type="text" class="form-control bg-light" id="studentName" value="${sessionScope.currentUser.fullName}" readonly>
                                     </div>
                                     <div class="col-md-6">
-                                        <label for="studentId" class="form-label fw-medium small">User ID</label>
-                                        <input type="text" class="form-control bg-light" id="studentId" name="userId" value="${sessionScope.currentUser.userId}" readonly>
+                                        <!-- Display the derived Student ID from the user's email -->
+                                        <label for="studentId" class="form-label fw-medium small">Student ID</label>
+                                        <input type="text" class="form-control bg-light" id="studentId"
+                                               value="${sessionScope.currentUser.studentId}" readonly>
                                     </div>
                                     <div class="col-md-12">
                                         <label for="roomSelect" class="form-label fw-medium small">Select Study Space</label>
@@ -117,21 +120,21 @@
                                     </div>
                                     <div class="col-md-4">
                                         <label for="bookingDate" class="form-label fw-medium small">Reservation Date</label>
-                                        <input type="date" class="form-control" id="bookingDate" name="bookingDate" required>
+                                        <input type="date" id="bookingDate" name="bookingDate" class="form-control" required>
                                     </div>
                                     <div class="col-md-4">
-                                        <label for="startTime" class="form-label fw-medium small">Start Time</label>
+                                    <label for="startTime" class="form-label fw-medium small">Start Time</label>
                                         <select class="form-select" id="startTime" name="startTime" required>
                                             <option value="" selected disabled>Choose timeslot...</option>
-                                            <option value="08:00:00">08:00 AM</option>
-                                            <option value="09:00:00">09:00 AM</option>
-                                            <option value="10:00:00">10:00 AM</option>
-                                            <option value="11:00:00">11:00 AM</option>
-                                            <option value="12:00:00">12:00 PM</option>
-                                            <option value="13:00:00">01:00 PM</option>
-                                            <option value="14:00:00">02:00 PM</option>
-                                            <option value="15:00:00">03:00 PM</option>
-                                            <option value="16:00:00">04:00 PM</option>
+                                            <option value="08:00:00" data-hour="8">08:00 AM</option>
+                                            <option value="09:00:00" data-hour="9">09:00 AM</option>
+                                            <option value="10:00:00" data-hour="10">10:00 AM</option>
+                                            <option value="11:00:00" data-hour="11">11:00 AM</option>
+                                            <option value="12:00:00" data-hour="12">12:00 PM</option>
+                                            <option value="13:00:00" data-hour="13">01:00 PM</option>
+                                            <option value="14:00:00" data-hour="14">02:00 PM</option>
+                                            <option value="15:00:00" data-hour="15">03:00 PM</option>
+                                            <option value="16:00:00" data-hour="16">04:00 PM</option>
                                         </select>
                                     </div>
                                     <div class="col-md-4">
@@ -206,42 +209,5 @@
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script src="${pageContext.request.contextPath}/assets/js/components.js"></script>
     <script src="${pageContext.request.contextPath}/assets/js/script.js"></script>
-    <script>
-        /**
-         * Updates the right-hand room summary card and pax max attribute
-         * whenever the user selects a room from the dropdown.
-         */
-        document.addEventListener("DOMContentLoaded", function () {
-            const roomSelect = document.getElementById("roomSelect");
-            const paxInput = document.getElementById("pax");
-            const summaryTitle = document.getElementById("summaryRoomTitle");
-            const summaryMeta = document.getElementById("summaryRoomMeta");
-            const summaryFacilities = document.getElementById("summaryFacilities");
-            const summaryBadge = document.getElementById("summaryStatusBadge");
-
-            function updateRoomSummary() {
-                const selectedOption = roomSelect.options[roomSelect.selectedIndex];
-                if (!selectedOption || !selectedOption.value) {
-                    return;
-                }
-
-                const roomName = selectedOption.getAttribute("data-room-name") || "Selected Room";
-                const capacity = selectedOption.getAttribute("data-capacity") || "30";
-                const facilities = selectedOption.getAttribute("data-facilities") || "Standard study amenities.";
-                const status = selectedOption.getAttribute("data-status") || "AVAILABLE";
-
-                summaryTitle.textContent = roomName;
-                summaryMeta.textContent = "Maximum capacity: " + capacity + " student(s).";
-                summaryFacilities.textContent = facilities;
-                summaryBadge.textContent = status.charAt(0) + status.slice(1).toLowerCase();
-                paxInput.max = capacity;
-            }
-
-            if (roomSelect) {
-                roomSelect.addEventListener("change", updateRoomSummary);
-                updateRoomSummary();
-            }
-        });
-    </script>
 </body>
 </html>

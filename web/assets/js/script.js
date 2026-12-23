@@ -1,10 +1,12 @@
 /*
- * RoomSync Global UI & Page Scripts (Java Web MVC + JavaDB Edition)
- * Combines all UI functions for Student and Librarian pages without DOM conflicts.
+- RoomSync Global UI & Page Scripts (Java Web MVC + JavaDB Edition)
+- Combines all UI functions for Student and Librarian pages without DOM conflicts.
  */
 
+
 document.addEventListener("DOMContentLoaded", function () {
-    // 1. Global Functions (Logout, Login, Register, Booking Form, Tables)
+    // 1. Global Functions
+    setupSidebarToggle();
     setupLogoutButtons();
     setupPasswordToggles();
     setupMinBookingDate();
@@ -13,29 +15,32 @@ document.addEventListener("DOMContentLoaded", function () {
     // 2. Student Page: booking_form.jsp
     setupStudentBookingForm();
 
-    // 3. Librarian Page: librarian_dashboard.jsp
+    // 3. Student Page: my_bookings.jsp
+    setupMyBookingsStatus();
+
+    // 4. Librarian Page: librarian_dashboard.jsp
     setupLibrarianDashboard();
 
-    // 4. Librarian Page: manage_rooms.jsp
+    // 5. Librarian Page: manage_rooms.jsp
     setupManageRoomsPage();
 
-    // 5. Librarian Page: update_room_status.jsp
+    // 6. Librarian Page: update_room_status.jsp
     setupUpdateRoomStatusPage();
 
-    // 6. Librarian Page: daily_schedule.jsp
+    // 7. Librarian Page: daily_schedule.jsp
     setupDailySchedulePage();
 
-    // 7. Librarian Page: booking_analytics.jsp
+    // 8. Librarian Page: booking_analytics.jsp
     setupBookingAnalyticsPage();
 });
 
 /* ==========================================================================
-   1. GLOBAL FUNCTIONS (LOGOUT, LOGIN, REGISTER, MIN DATE & TABLE SEARCH)
+1. GLOBAL FUNCTIONS (LOGOUT, LOGIN, REGISTER, MIN DATE & TABLE SEARCH)
    ========================================================================== */
 
 /**
- * Clears client-side session storage when any logout button is clicked
- * so the redirect to LogoutServlet cleanly ends both client and server sessions.
+- Clears client-side session storage when any logout button is clicked
+- so the redirect to LogoutServlet cleanly ends both client and server sessions.
  */
 function setupLogoutButtons() {
     const logoutElements = document.querySelectorAll("#topLogoutBtn, #logoutBtn, .logout-btn");
@@ -48,7 +53,33 @@ function setupLogoutButtons() {
 }
 
 /**
- * Toggles password input visibility on login and registration forms.
+- Toggles the sidebar open/closed on both desktop and mobile views
+- matching the rules in style.css (.sidebar.collapsed, .main-content.expanded, .sidebar.show).
+ */
+function setupSidebarToggle() {
+    document.addEventListener("click", function (e) {
+        const toggleBtn = e.target.closest("#sidebarToggle");
+        if (!toggleBtn) return;
+
+        const sidebar = document.getElementById("sidebar");
+        const mainContent = document.querySelector(".main-content");
+        if (!sidebar) return;
+
+        if (window.innerWidth <= 991.98) {
+            // Mobile view
+            sidebar.classList.toggle("show");
+        } else {
+            // Desktop view
+            sidebar.classList.toggle("collapsed");
+            if (mainContent) {
+                mainContent.classList.toggle("expanded");
+            }
+        }
+    });
+}
+
+/**
+- Toggles password input visibility on login and registration forms.
  */
 function setupPasswordToggles() {
     const toggleButtons = document.querySelectorAll("[data-toggle-password]");
@@ -71,7 +102,7 @@ function setupPasswordToggles() {
 }
 
 /**
- * Restricts booking date inputs to today or future dates.
+- Restricts booking date inputs to today or future dates.
  */
 function setupMinBookingDate() {
     const dateInputs = document.querySelectorAll('input[type="date"]#bookingDate');
@@ -91,7 +122,7 @@ function setupMinBookingDate() {
 }
 
 /**
- * Filters table rows dynamically based on live search input.
+- Filters table rows dynamically based on live search input.
  */
 function setupTableLiveSearch() {
     const searchInput = document.getElementById("tableSearchInput");
@@ -110,37 +141,212 @@ function setupTableLiveSearch() {
 }
 
 /* ==========================================================================
-   2. STUDENT: BOOKING FORM (booking_form.jsp)
+   STUDENT: MY BOOKINGS AUTO-COMPLETE STATUS (my_bookings.jsp)
+   ========================================================================== */
+
+function setupMyBookingsStatus() {
+    // Only run on pages containing the Booking History table
+    const tableBody = document.querySelector("table tbody");
+    if (!tableBody) return;
+
+    function updateStatuses() {
+        const now = new Date();
+        const rows = tableBody.querySelectorAll("tr");
+
+        rows.forEach((row) => {
+            const cells = row.querySelectorAll("td");
+            // Column layout in My Bookings:
+            // [0] No | [1] Room Name | [2] Booking Date | [3] Start Time | [4] End Time | [5] Pax | [6] Purpose | [7] Status | [8] Action
+            if (cells.length < 8) return;
+
+            const dateText = cells[2].textContent.trim();     // e.g. "2026-12-23"
+            const endTimeText = cells[4].textContent.trim();  // e.g. "10:00:00"
+            const statusCell = cells[7];
+            const actionCell = cells[8];
+
+            const badge = statusCell.querySelector(".badge");
+            if (!badge) return;
+
+            const currentStatus = badge.textContent.trim().toUpperCase();
+            // Do not change status if it is already cancelled
+            if (currentStatus === "CANCELLED") return;
+
+            // Combine booking date and end time
+            const bookingEnd = new Date(`${dateText}T${endTimeText}`);
+            if (isNaN(bookingEnd.getTime())) return;
+
+            if (now >= bookingEnd) {
+                // Update text and badge color to COMPLETED (soft green)
+                badge.textContent = "COMPLETED";
+                badge.className = "badge rounded-pill px-3 py-1 bg-success-subtle text-success border border-success-subtle";
+
+                // Disable the Cancel button once the booking has ended
+                if (actionCell) {
+                    const cancelBtn = actionCell.querySelector("button, a");
+                    if (cancelBtn) {
+                        cancelBtn.disabled = true;
+                        cancelBtn.classList.add("disabled", "opacity-50");
+                        cancelBtn.style.pointerEvents = "none";
+                    }
+                }
+            }
+        });
+    }
+
+    // Run once when the page loads
+    updateStatuses();
+
+    // Automatically check every 30 seconds without page refresh
+    setInterval(updateStatuses, 30000);
+}
+
+/* ==========================================================================
+2. STUDENT: BOOKING FORM (booking_form.jsp)
    ========================================================================== */
 
 function setupStudentBookingForm() {
     const bookingForm = document.getElementById("bookingForm");
     const roomSelect = document.getElementById("roomSelect");
     const summaryTitle = document.getElementById("summaryRoomTitle");
+    const summaryMeta = document.getElementById("summaryRoomMeta");
+    const summaryFacilities = document.getElementById("summaryFacilities");
+    const summaryBadge = document.getElementById("summaryStatusBadge");
+    const paxInput = document.getElementById("pax");
+    const startTimeSelect = document.getElementById("startTime");
+    const durationSelect = document.getElementById("duration");
+
     if (!bookingForm || !roomSelect || !summaryTitle) return;
 
-    function updateRoomSummaryCard() {
-        const opt = roomSelect.options[roomSelect.selectedIndex];
-        if (opt && opt.value) {
-            const text = opt.text.split(" (")[0];
-            const cap = opt.getAttribute("data-capacity");
-            const fac = opt.getAttribute("data-facilities");
-            summaryTitle.textContent = text;
-            document.getElementById("summaryRoomMeta").innerHTML =
-                '<i class="bi bi-people me-1"></i>Max Capacity: <strong>' + cap + " Students</strong>";
-            document.getElementById("summaryFacilities").innerHTML =
-                "<strong>Facilities:</strong><br>" + fac;
-            const paxInput = document.getElementById("pax");
-            if (paxInput && cap) paxInput.max = cap;
+    function getTodayLocalDate() {
+        const today = new Date();
+        const yyyy = today.getFullYear();
+        const mm = String(today.getMonth() + 1).padStart(2, "0");
+        const dd = String(today.getDate()).padStart(2, "0");
+        return `${yyyy}-${mm}-${dd}`;
+    }
+
+    // Disable past dates in the booking date picker
+    const dateInput = document.getElementById("bookingDate");
+    if (dateInput) {
+        const minDate = getTodayLocalDate();
+        dateInput.setAttribute("min", minDate);
+
+        // Set today's date as the default value if no date is selected
+        if (!dateInput.value) {
+            dateInput.value = minDate;
         }
     }
 
-    roomSelect.addEventListener("change", updateRoomSummaryCard);
-    updateRoomSummaryCard();
+    // Store the latest booked slots to check for updates every 30 seconds without repeated fetching
+    let currentBookedSlots = [];
+
+    // Update the room summary card and maximum capacity
+    function updateRoomSummary() {
+        const selectedOption = roomSelect.options[roomSelect.selectedIndex];
+        if (!selectedOption || !selectedOption.value) return;
+
+        const roomName = selectedOption.getAttribute("data-room-name") || "Selected Room";
+        const capacity = selectedOption.getAttribute("data-capacity") || "30";
+        const facilities = selectedOption.getAttribute("data-facilities") || "Standard study amenities.";
+        const status = selectedOption.getAttribute("data-status") || "AVAILABLE";
+
+        summaryTitle.textContent = roomName;
+        if (summaryMeta) summaryMeta.textContent = "Maximum capacity: " + capacity + " student(s).";
+        if (summaryFacilities) summaryFacilities.textContent = facilities;
+        if (summaryBadge) summaryBadge.textContent = status.charAt(0) + status.slice(1).toLowerCase();
+        if (paxInput) paxInput.max = capacity;
+    }
+
+    function toMinutes(hhmm) {
+        const parts = hhmm.split(":");
+        return parseInt(parts[0], 10) * 60 + parseInt(parts[1], 10);
+    }
+
+    // Check both past time slots and booked time slots
+    function applySlotStates() {
+        if (!startTimeSelect) return;
+
+        const now = new Date();
+        const currentHour = now.getHours(); // Example: 1:58 PM = 13, 2:00 PM = 14
+        const todayStr = getTodayLocalDate();
+        const isToday = !dateInput || !dateInput.value || dateInput.value === todayStr;
+
+        const durationHours = durationSelect ? parseFloat(durationSelect.value || "1") : 1;
+        const durationMins = durationHours * 60;
+
+        Array.from(startTimeSelect.options).forEach(opt => {
+            if (!opt.value) return;
+
+            // Store the original text once so it can be restored later
+            if (!opt.dataset.originalText) {
+                opt.dataset.originalText = opt.textContent;
+            }
+
+            const slotHour = parseInt(opt.value.substring(0, 2), 10); // Example: "13:00:00" = 13
+            const slotStart = toMinutes(opt.value.substring(0, 5));
+            const slotEnd = slotStart + durationMins;
+
+            const isPast = isToday && slotHour < currentHour;
+            const isOverlapping = currentBookedSlots.some(b => {
+                const bookedStart = toMinutes(b.start);
+                const bookedEnd = toMinutes(b.end);
+                return slotStart < bookedEnd && slotEnd > bookedStart;
+            });
+
+            if (isOverlapping) {
+                // Already booked (append "(Booked)" next to the time and disable it)
+                opt.disabled = true;
+                opt.textContent = opt.dataset.originalText + " (Booked)";
+            } else if (isPast) {
+                // Time has passed and not booked (disable only, without adding any "Past" label)
+                opt.disabled = true;
+                opt.textContent = opt.dataset.originalText;
+            } else {
+                // Still available and not booked
+                opt.disabled = false;
+                opt.textContent = opt.dataset.originalText;
+            }
+        });
+
+        // Clear the selected option if its time slot becomes disabled
+        if (startTimeSelect.selectedOptions[0] && startTimeSelect.selectedOptions[0].disabled) {
+            startTimeSelect.value = "";
+        }
+    }
+
+    function checkAndDisableBookedSlots() {
+        // Update the time slots first, even if no room has been selected
+        applySlotStates();
+
+        if (!dateInput || !startTimeSelect || !roomSelect.value || !dateInput.value) return;
+
+        const ctx = (typeof getContextPath === "function") ? getContextPath() : "";
+        const url = `${ctx}/BookingServlet?action=bookedSlots&roomId=${encodeURIComponent(roomSelect.value)}&date=${encodeURIComponent(dateInput.value)}`;
+
+        fetch(url)
+            .then(res => res.json())
+            .then(bookedSlots => {
+                currentBookedSlots = bookedSlots || [];
+                applySlotStates();
+            })
+            .catch(err => console.error("Error loading booked slots:", err));
+    }
+
+    roomSelect.addEventListener("change", updateRoomSummary);
+    roomSelect.addEventListener("change", checkAndDisableBookedSlots);
+    if (dateInput) dateInput.addEventListener("change", checkAndDisableBookedSlots);
+    if (durationSelect) durationSelect.addEventListener("change", applySlotStates);
+
+    // Run when the page first loads
+    updateRoomSummary();
+    checkAndDisableBookedSlots();
+
+    // Automatically update every 30 seconds to disable past time slots
+    setInterval(applySlotStates, 30000);
 }
 
 /* ==========================================================================
-   3. LIBRARIAN: DASHBOARD (librarian_dashboard.jsp)
+3. LIBRARIAN: DASHBOARD (librarian_dashboard.jsp)
    ========================================================================== */
 
 function setupLibrarianDashboard() {
@@ -190,7 +396,7 @@ function setupLibrarianDashboard() {
 }
 
 /* ==========================================================================
-   4. LIBRARIAN: MANAGE ROOMS (manage_rooms.jsp)
+4. LIBRARIAN: MANAGE ROOMS (manage_rooms.jsp)
    ========================================================================== */
 
 function setupManageRoomsPage() {
@@ -269,7 +475,7 @@ function setupManageRoomsPage() {
 }
 
 /* ==========================================================================
-   5. LIBRARIAN: UPDATE ROOM STATUS (update_room_status.jsp)
+5. LIBRARIAN: UPDATE ROOM STATUS (update_room_status.jsp)
    ========================================================================== */
 
 function setupUpdateRoomStatusPage() {
@@ -320,7 +526,7 @@ function setupUpdateRoomStatusPage() {
 }
 
 /* ==========================================================================
-   6. LIBRARIAN: DAILY SCHEDULE (daily_schedule.jsp)
+6. LIBRARIAN: DAILY SCHEDULE (daily_schedule.jsp)
    ========================================================================== */
 
 function setupDailySchedulePage() {
@@ -484,7 +690,7 @@ function setupDailySchedulePage() {
 }
 
 /* ==========================================================================
-   7. LIBRARIAN: BOOKING ANALYTICS (booking_analytics.jsp)
+7. LIBRARIAN: BOOKING ANALYTICS (booking_analytics.jsp)
    ========================================================================== */
 
 function setupBookingAnalyticsPage() {
@@ -620,68 +826,10 @@ function setupBookingAnalyticsPage() {
             },
             options: {
                 responsive: true,
-                maintainAspectRatio: false,
-                plugins: { legend: { position: "right", labels: { boxWidth: 12, font: { size: 11 } } } }
-            }
-        });
-
-        const breakdownEl = document.getElementById("roomShareBreakdown");
-        const totalActive = Math.max(1, activeBookings.length);
-        breakdownEl.innerHTML = roomLabels.slice(0, 4).map((name, i) => {
-            const pct = Math.round((roomValues[i] / totalActive) * 100);
-            return `
-                <div class="mb-2">
-                    <div class="d-flex justify-content-between mb-1">
-                        <span class="fw-medium">${name}</span>
-                        <span class="fw-bold text-primary">${pct}% (${roomValues[i]})</span>
-                    </div>
-                    <div class="progress" style="height: 6px;">
-                        <div class="progress-bar" style="width: ${pct}%; background-color: ${colors[i % colors.length]}"></div>
-                    </div>
-                </div>`;
-        }).join("");
-
-        // 7. Heatmap Table
-        const heatmapBody = document.getElementById("heatmapBody");
-        heatmapBody.innerHTML = hourLabels.map((lbl, rIdx) => {
-            const cells = heatmapMatrix[rIdx].map(cnt => {
-                const cls = cnt === 0 ? "heat-low" : (cnt === 1 ? "heat-mid" : "heat-high");
-                return `<td><div class="heatmap-cell ${cls}">${cnt}</div></td>`;
-            }).join("");
-            return `<tr><td class="time-col">${lbl}</td>${cells}</tr>`;
-        }).join("");
-
-        // 8. Line Chart (Peak Booking Hours)
-        if (peakChartInstance) peakChartInstance.destroy();
-        peakChartInstance = new Chart(document.getElementById("peakHoursChart"), {
-            type: "line",
-            data: {
-                labels: hourLabels,
-                datasets: [{
-                    label: "Reservations",
-                    data: hourlyCounts,
-                    borderColor: "#f59e0b",
-                    backgroundColor: "rgba(245, 158, 11, 0.15)",
-                    fill: true,
-                    tension: 0.35
-                }]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: { legend: { display: false } },
-                scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+                maintainAspectRatio: false
             }
         });
     }
-
-    document.getElementById("applyFilterBtn").addEventListener("click", renderAnalytics);
-    document.getElementById("resetFilterBtn").addEventListener("click", () => {
-        document.getElementById("startDate").value = "";
-        document.getElementById("endDate").value = "";
-        document.getElementById("roomFilter").value = "all";
-        renderAnalytics();
-    });
 
     renderAnalytics();
 }

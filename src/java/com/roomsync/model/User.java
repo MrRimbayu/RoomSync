@@ -62,4 +62,12 @@ public class User {
     public void setRole(String role) {
         this.role = role;
     }
+
+    // Returns the part of the email before '@' to be displayed as Student ID
+    public String getStudentId() {
+        if (email != null && email.contains("@")) {
+            return email.substring(0, email.indexOf("@"));
+        }
+        return email;
+    }
 }

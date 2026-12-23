@@ -105,6 +105,33 @@ public class BookingDAO {
             return false;
         }
     }
+    
+    /**
+     * Fetch confirmed booking time ranges for a specific room and date.
+     */
+    public List<String[]> getBookedSlots(int roomId, Date bookingDate) {
+        List<String[]> slots = new ArrayList<>();
+        String sql = "SELECT start_time, end_time FROM booking "
+                   + "WHERE room_id = ? AND booking_date = ? AND booking_status = 'CONFIRMED' "
+                   + "ORDER BY start_time ASC";
+
+        try (Connection conn = DBConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, roomId);
+            ps.setDate(2, bookingDate);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    // Format HH:mm
+                    String start = rs.getTime("start_time").toString().substring(0, 5);
+                    String end = rs.getTime("end_time").toString().substring(0, 5);
+                    slots.add(new String[]{start, end});
+                }
+            }
+        } catch (SQLException | ClassNotFoundException e) {
+            e.printStackTrace();
+        }
+        return slots;
+    }
 
     /**
      * Retrieves all bookings along with room name and user full name.

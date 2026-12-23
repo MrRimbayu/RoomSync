@@ -59,6 +59,36 @@ public class BookingServlet extends HttpServlet {
             return;
         }
 
+        // AJAX endpoint: return confirmed booked slots as JSON for a room and date
+        if ("bookedSlots".equalsIgnoreCase(action)) {
+            response.setContentType("application/json");
+            response.setCharacterEncoding("UTF-8");
+
+            String roomIdParam = request.getParameter("roomId");
+            String dateParam = request.getParameter("date");
+            StringBuilder json = new StringBuilder("[");
+
+            if (roomIdParam != null && dateParam != null
+                    && !roomIdParam.isEmpty() && !dateParam.isEmpty()) {
+                try {
+                    int roomId = Integer.parseInt(roomIdParam);
+                    Date bookingDate = Date.valueOf(dateParam);
+                    List<String[]> slots = bookingDAO.getBookedSlots(roomId, bookingDate);
+
+                    for (int i = 0; i < slots.size(); i++) {
+                        if (i > 0) json.append(",");
+                        json.append("{\"start\":\"").append(slots.get(i)[0])
+                            .append("\",\"end\":\"").append(slots.get(i)[1]).append("\"}");
+                    }
+                } catch (IllegalArgumentException ignored) {
+                    // Return empty JSON array on invalid parameters
+                }
+            }
+            json.append("]");
+            response.getWriter().write(json.toString());
+            return;
+        }
+        
         // Handle booking cancellation
         if ("cancel".equalsIgnoreCase(action)) {
             String bookingIdParam = request.getParameter("bookingId");
@@ -155,6 +185,15 @@ public class BookingServlet extends HttpServlet {
         try {
             int roomId = Integer.parseInt(request.getParameter("roomId"));
             Date bookingDate = Date.valueOf(request.getParameter("bookingDate"));
+
+            // Reject past booking dates
+            Date today = new Date(System.currentTimeMillis());
+            if (bookingDate.toLocalDate().isBefore(today.toLocalDate())) {
+                reloadFormWithError(request, response, userId, roomId,
+                        "You cannot book a room for a past date. Please select today or a future date.");
+                return;
+            }
+
             String startTimeParam = request.getParameter("startTime");
             double requestedHours = Double.parseDouble(request.getParameter("duration"));
             int pax = Integer.parseInt(request.getParameter("pax"));
