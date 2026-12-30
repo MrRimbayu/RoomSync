@@ -13,7 +13,7 @@
     <!-- Shared Group Stylesheet -->
     <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/style.css">
 </head>
-<body class="d-flex flex-column min-vh-100">
+<body class="d-flex flex-column min-vh-100 auth-bg">
 
     <main class="container my-auto py-5">
         <div class="row justify-content-center">
@@ -23,9 +23,9 @@
                 <div class="text-center mb-4">
                     <a href="${pageContext.request.contextPath}/index.jsp" class="text-decoration-none d-inline-flex align-items-center justify-content-center mb-2">
                         <i class="bi bi-door-open-fill text-primary fs-2 me-2"></i>
-                        <span class="fs-3 fw-bold text-dark">RoomSync</span>
+                        <span class="fs-3 fw-bold text-white">RoomSync</span>
                     </a>
-                    <p class="text-muted small mb-0">Reset your Library Space Account password</p>
+                    <p class="text-white-50 small mb-0">Reset your Library Space Account password</p>
                 </div>
 
                 <!-- Reset Password Card -->
@@ -91,7 +91,7 @@
 
                 <!-- Back to Landing Page -->
                 <div class="text-center mt-3">
-                    <a href="${pageContext.request.contextPath}/index.jsp" class="text-decoration-none text-muted small">
+                    <a href="${pageContext.request.contextPath}/index.jsp" class="text-decoration-none text-white-50 small">
                         <i class="bi bi-arrow-left me-1"></i> Back to Home
                     </a>
                 </div>
