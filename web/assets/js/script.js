@@ -348,30 +348,78 @@ function setupStudentBookingForm() {
 /* ==========================================================================
 3. LIBRARIAN: DASHBOARD (librarian_dashboard.jsp)
    ========================================================================== */
-
 function setupLibrarianDashboard() {
+
     const chartCanvas = document.getElementById("bookingStatsChart");
     const kpiTodayEl = document.getElementById("kpiBookingsToday");
+
     if (!chartCanvas && !kpiTodayEl) return;
 
     const data = window.ROOMSYNC_DATA || {};
     const dbBookings = data.bookings || [];
 
-    if (kpiTodayEl) {
-        const todayStr = new Date().toISOString().split("T")[0];
-        const todayCount = dbBookings.filter(b => b.date === todayStr && b.status !== "CANCELLED").length;
-        kpiTodayEl.textContent = todayCount;
+    // Get today's date
+    function getLocalDate(date) {
+        const yyyy = date.getFullYear();
+        const mm = String(date.getMonth() + 1).padStart(2, "0");
+        const dd = String(date.getDate()).padStart(2, "0");
+
+        return `${yyyy}-${mm}-${dd}`;
     }
 
+    // Calculate today's bookings
+    if (kpiTodayEl) {
+
+        const todayStr = getLocalDate(new Date());
+
+        const todayCount = dbBookings.filter(b => {
+
+            const bookingDate = String(b.date || "").trim().substring(0, 10);
+
+            const status = String(b.status || "")
+                .trim()
+                .toUpperCase();
+
+            return bookingDate === todayStr &&
+                   status === "CONFIRMED";
+
+        }).length;
+
+        kpiTodayEl.textContent = todayCount;
+
+        console.log("Today's Date:", todayStr);
+        console.log("Today's Bookings:", todayCount);
+    }
+
+    // Booking Statistics Chart
     if (chartCanvas && typeof Chart !== "undefined") {
+
         const labels = [];
         const counts = [];
+
         for (let i = 6; i >= 0; i--) {
+
             const d = new Date();
             d.setDate(d.getDate() - i);
-            const iso = d.toISOString().split("T")[0];
-            labels.push(d.toLocaleDateString("en-MY", { day: "2-digit", month: "short" }));
-            counts.push(dbBookings.filter(b => b.date === iso && b.status !== "CANCELLED").length);
+
+            const dateStr = getLocalDate(d);
+
+            labels.push(d.toLocaleDateString("en-MY", {
+                day: "2-digit",
+                month: "short"
+            }));
+
+            const count = dbBookings.filter(b => {
+
+                const bookingDate = String(b.date || "").trim().substring(0, 10);
+                const status = String(b.status || "").trim().toUpperCase();
+
+                return bookingDate === dateStr &&
+                       status === "CONFIRMED";
+
+            }).length;
+
+            counts.push(count);
         }
 
         new Chart(chartCanvas, {
@@ -379,7 +427,7 @@ function setupLibrarianDashboard() {
             data: {
                 labels: labels,
                 datasets: [{
-                    label: "Active Bookings",
+                    label: "Confirmed Bookings",
                     data: counts,
                     backgroundColor: "#2563eb",
                     borderRadius: 6
@@ -388,13 +436,23 @@ function setupLibrarianDashboard() {
             options: {
                 responsive: true,
                 maintainAspectRatio: false,
-                plugins: { legend: { display: false } },
-                scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+                plugins: {
+                    legend: {
+                        display: false
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            precision: 0
+                        }
+                    }
+                }
             }
         });
     }
 }
-
 /* ==========================================================================
 4. LIBRARIAN: MANAGE ROOMS (manage_rooms.jsp)
    ========================================================================== */
@@ -525,169 +583,471 @@ function setupUpdateRoomStatusPage() {
     select.addEventListener("change", updateRoomPreview);
 }
 
+
 /* ==========================================================================
 6. LIBRARIAN: DAILY SCHEDULE (daily_schedule.jsp)
    ========================================================================== */
 
 function setupDailySchedulePage() {
+
     const timelineBody = document.getElementById("timelineBody");
     const dateInput = document.getElementById("scheduleDateInput");
+
     if (!timelineBody || !dateInput) return;
 
     const data = window.ROOMSYNC_DATA || {};
     const dbRooms = data.rooms || [];
     const dbBookings = data.bookings || [];
+
     const hoursList = [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18];
 
-    function formatTimeLabel(timeStr) {
-        if (!timeStr) return "-";
-        const parts = timeStr.split(":");
-        let h = parseInt(parts[0], 10);
-        const m = parts[1] || "00";
-        const ampm = h >= 12 ? "PM" : "AM";
-        h = h % 12 === 0 ? 12 : h % 12;
-        return `${String(h).padStart(2, "0")}:${m} ${ampm}`;
+    // Prevent duplicate initialization
+    if (dateInput.dataset.initialized === "true") return;
+    dateInput.dataset.initialized = "true";
+
+    // Get local date in YYYY-MM-DD format
+    function getLocalDate(date) {
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, "0");
+        const day = String(date.getDate()).padStart(2, "0");
+
+        return `${year}-${month}-${day}`;
     }
 
+    // Format time into AM/PM
+    function formatTimeLabel(timeStr) {
+
+        if (!timeStr) return "-";
+
+        const parts = timeStr.split(":");
+
+        let hour = parseInt(parts[0], 10);
+        const minute = parts[1] || "00";
+
+        const ampm = hour >= 12 ? "PM" : "AM";
+
+        hour = hour % 12 || 12;
+
+        return `${String(hour).padStart(2, "0")}:${minute} ${ampm}`;
+    }
+
+    // Open booking details modal
     function openDetailsModal(booking) {
-        document.getElementById("modalBookingId").textContent = "BK-" + booking.id;
-        document.getElementById("modalStudentName").textContent = booking.studentName || "-";
-        document.getElementById("modalStudentId").textContent = booking.userId || "-";
-        document.getElementById("modalRoomName").textContent = booking.roomName || "-";
-        document.getElementById("modalBookingDate").textContent = booking.date || "-";
+
+        document.getElementById("modalBookingId").textContent =
+            "BK-" + booking.id;
+
+        document.getElementById("modalStudentName").textContent =
+            booking.studentName || "-";
+
+        document.getElementById("modalStudentId").textContent =
+            booking.userId || "-";
+
+        document.getElementById("modalRoomName").textContent =
+            booking.roomName || "-";
+
+        document.getElementById("modalBookingDate").textContent =
+            booking.date || "-";
+
         document.getElementById("modalTimeSlot").textContent =
             `${formatTimeLabel(booking.startTime)} – ${formatTimeLabel(booking.endTime)} (${booking.pax} Pax)`;
-        document.getElementById("modalPurpose").textContent = booking.purpose || "-";
+
+        document.getElementById("modalPurpose").textContent =
+            booking.purpose || "-";
+
+        document.getElementById("modalBookingSubtitle").textContent =
+            "Reservation Information";
 
         const statusBadge = document.getElementById("modalBookingStatus");
-        statusBadge.textContent = booking.status;
-        statusBadge.className = "badge rounded-pill px-3 py-2 " +
-            (booking.status === "CANCELLED" ? "bg-secondary-subtle text-secondary" : "bg-success-subtle text-success");
 
-        const modal = new bootstrap.Modal(document.getElementById("bookingDetailsModal"));
-        modal.show();
+        statusBadge.textContent = booking.status;
+
+        statusBadge.className =
+            "badge rounded-pill px-3 py-2 booking-status " +
+            (booking.status === "CANCELLED"
+                ? "bg-secondary-subtle text-secondary"
+                : booking.status === "COMPLETED"
+                    ? "bg-success-subtle text-success"
+                    : "bg-primary-subtle text-primary");
+
+        const modalElement = document.getElementById("bookingDetailsModal");
+
+        bootstrap.Modal.getOrCreateInstance(modalElement).show();
     }
 
+    // Render schedule based on selected date
     function renderSchedule() {
-        const selectedDate = dateInput.value;
-        const searchEl = document.getElementById("timelineRoomSearch");
-        const searchKeyword = searchEl ? searchEl.value.trim().toLowerCase() : "";
 
-        if (selectedDate) {
-            const dObj = new Date(selectedDate + "T00:00:00");
-            document.getElementById("formattedDateLabel").textContent =
-                dObj.toLocaleDateString("en-MY", { weekday: "short", day: "2-digit", month: "short", year: "numeric" });
+        const selectedDate = dateInput.value;
+
+        if (!selectedDate) return;
+
+        const formattedDateLabel =
+            document.getElementById("formattedDateLabel");
+
+        const searchEl =
+            document.getElementById("timelineRoomSearch");
+
+        const searchKeyword = searchEl
+            ? searchEl.value.trim().toLowerCase()
+            : "";
+
+        // Update formatted date
+        if (formattedDateLabel) {
+
+            const dateObj = new Date(selectedDate + "T00:00:00");
+
+            formattedDateLabel.textContent =
+                dateObj.toLocaleDateString("en-MY", {
+                    weekday: "short",
+                    day: "2-digit",
+                    month: "short",
+                    year: "numeric"
+                });
         }
 
-        const dayBookings = dbBookings.filter(b => b.date === selectedDate);
+        // Get bookings for selected date
+        const dayBookings = dbBookings.filter(b =>
+            String(b.date).trim().substring(0, 10) === selectedDate
+        );
+
+        // Clear previous timeline
         timelineBody.innerHTML = "";
 
-        const filteredRooms = dbRooms.filter(r => r.name.toLowerCase().includes(searchKeyword));
+        // Filter rooms by search keyword
+        const filteredRooms = dbRooms.filter(room =>
+            String(room.name || "").toLowerCase().includes(searchKeyword)
+        );
+
+        // Generate timeline rows
         filteredRooms.forEach(room => {
+
             const tr = document.createElement("tr");
-            let rowHtml = `<td class="room-col fw-semibold">${room.name}<br><small class="text-muted fw-normal">Max ${room.capacity} Pax</small></td>`;
+
+            let rowHtml = `
+                <td class="room-col fw-semibold">
+                    ${room.name}
+                    <br>
+                    <small class="text-muted fw-normal">
+                        Max ${room.capacity} Pax
+                    </small>
+                </td>
+            `;
 
             hoursList.forEach(hour => {
-                if (room.status === "MAINTENANCE") {
-                    rowHtml += `<td><div class="slot-cell slot-unavailable" title="Under Maintenance">Maint.</div></td>`;
+
+                // Maintenance room
+                if (String(room.status).toUpperCase() === "MAINTENANCE") {
+
+                    rowHtml += `
+                        <td>
+                            <div class="slot-cell slot-unavailable"
+                                 title="Under Maintenance">
+                                Maint.
+                            </div>
+                        </td>
+                    `;
+
                     return;
                 }
 
+                // Find booking occupying this hour
                 const match = dayBookings.find(b => {
-                    if (b.roomId !== room.id || b.status === "CANCELLED") return false;
-                    const sH = parseInt(b.startTime.split(":")[0], 10);
-                    const eH = parseInt(b.endTime.split(":")[0], 10);
-                    return hour >= sH && hour < eH;
+
+                    if (Number(b.roomId) !== Number(room.id)) {
+                        return false;
+                    }
+
+                    if (
+                        String(b.status).toUpperCase() === "CANCELLED"
+                    ) {
+                        return false;
+                    }
+
+                    const startHour =
+                        parseInt(b.startTime.split(":")[0], 10);
+
+                    const endParts = b.endTime.split(":");
+
+                    const endHour = parseInt(endParts[0], 10);
+                    const endMinute = parseInt(endParts[1] || "0", 10);
+
+                    const endDecimal = endHour + endMinute / 60;
+
+                    return hour >= startHour && hour < endDecimal;
                 });
 
                 if (match) {
-                    const isCompleted = match.status === "COMPLETED";
-                    const slotClass = isCompleted ? "slot-completed" : "slot-booked";
-                    const firstName = (match.studentName || "Booked").split(" ")[0];
-                    rowHtml += `<td>
-                        <div class="slot-cell ${slotClass} cursor-pointer" data-booking-id="${match.id}" title="${match.studentName} (${match.purpose})">
-                            ${firstName}
-                        </div>
-                    </td>`;
+
+                    const status =
+                        String(match.status).toUpperCase();
+
+                    const slotClass =
+                        status === "COMPLETED"
+                            ? "slot-completed"
+                            : "slot-booked";
+
+                    const firstName =
+                        (match.studentName || "Booked").split(" ")[0];
+
+                    rowHtml += `
+                        <td>
+                            <div class="slot-cell ${slotClass} cursor-pointer"
+                                 data-booking-id="${match.id}"
+                                 title="${match.studentName || "Booked"}">
+                                ${firstName}
+                            </div>
+                        </td>
+                    `;
+
                 } else {
-                    rowHtml += `<td><div class="slot-cell slot-available" title="Available"></div></td>`;
+
+                    rowHtml += `
+                        <td>
+                            <div class="slot-cell slot-available"
+                                 title="Available">
+                            </div>
+                        </td>
+                    `;
                 }
+
             });
 
             tr.innerHTML = rowHtml;
             timelineBody.appendChild(tr);
+
         });
 
+        // Timeline booking click event
         timelineBody.querySelectorAll("[data-booking-id]").forEach(el => {
+
             el.style.cursor = "pointer";
-            el.addEventListener("click", () => {
-                const bId = parseInt(el.getAttribute("data-booking-id"), 10);
-                const found = dayBookings.find(item => item.id === bId);
-                if (found) openDetailsModal(found);
+
+            el.addEventListener("click", function () {
+
+                const bookingId =
+                    Number(this.getAttribute("data-booking-id"));
+
+                const found = dayBookings.find(b =>
+                    Number(b.id) === bookingId
+                );
+
+                if (found) {
+                    openDetailsModal(found);
+                }
+
             });
+
         });
 
-        const tableBody = document.getElementById("bookingTableBody");
-        if (!tableBody) return;
-        tableBody.innerHTML = "";
-        document.getElementById("totalBookingsCount").textContent = `${dayBookings.length} Bookings Found`;
+        // Update detailed booking list
+        const tableBody =
+            document.getElementById("bookingTableBody");
 
+        const totalBookingsCount =
+            document.getElementById("totalBookingsCount");
+
+        if (!tableBody) return;
+
+        tableBody.innerHTML = "";
+
+        if (totalBookingsCount) {
+            totalBookingsCount.textContent =
+                `${dayBookings.length} Bookings Found`;
+        }
+
+        // No booking found
         if (dayBookings.length === 0) {
-            tableBody.innerHTML = `<tr><td colspan="7" class="text-center text-muted py-4">No reservations found for ${selectedDate}.</td></tr>`;
+
+            tableBody.innerHTML = `
+                <tr>
+                    <td colspan="7"
+                        class="text-center text-muted py-4">
+                        No reservations found for ${selectedDate}.
+                    </td>
+                </tr>
+            `;
+
             return;
         }
 
+        // Generate booking records
         dayBookings.forEach(b => {
-            const badgeClass = b.status === "CANCELLED"
-                ? "bg-secondary-subtle text-secondary border border-secondary-subtle"
-                : "bg-success-subtle text-success border border-success-subtle";
+
+            const status = String(b.status).toUpperCase();
+
+            let badgeClass = "";
+
+            if (status === "CANCELLED") {
+                badgeClass =
+                    "bg-secondary-subtle text-secondary border border-secondary-subtle";
+            } else if (status === "COMPLETED") {
+                badgeClass =
+                    "bg-success-subtle text-success border border-success-subtle";
+            } else {
+                badgeClass =
+                    "bg-primary-subtle text-primary border border-primary-subtle";
+            }
 
             const tr = document.createElement("tr");
+
             tr.innerHTML = `
                 <td class="fw-semibold">BK-${b.id}</td>
+
                 <td>${b.studentName || "-"}</td>
+
                 <td>${b.roomName || "-"}</td>
+
                 <td>${b.date}</td>
-                <td>${formatTimeLabel(b.startTime)} – ${formatTimeLabel(b.endTime)}</td>
-                <td><span class="badge ${badgeClass} rounded-pill px-3 py-1">${b.status}</span></td>
+
+                <td>
+                    ${formatTimeLabel(b.startTime)}
+                    –
+                    ${formatTimeLabel(b.endTime)}
+                </td>
+
+                <td>
+                    <span class="badge ${badgeClass} rounded-pill px-3 py-1">
+                        ${status}
+                    </span>
+                </td>
+
                 <td class="text-end">
-                    <button type="button" class="btn btn-outline-primary btn-sm view-detail-btn" data-id="${b.id}">
-                        <i class="bi bi-eye me-1"></i> Details
+                    <button type="button"
+                            class="btn btn-outline-primary btn-sm view-detail-btn"
+                            data-id="${b.id}">
+
+                        <i class="bi bi-eye me-1"></i>
+                        Details
+
                     </button>
                 </td>
             `;
+
             tableBody.appendChild(tr);
+
         });
 
+        // Details button event
         tableBody.querySelectorAll(".view-detail-btn").forEach(btn => {
-            btn.addEventListener("click", () => {
-                const bId = parseInt(btn.getAttribute("data-id"), 10);
-                const found = dayBookings.find(item => item.id === bId);
-                if (found) openDetailsModal(found);
+
+            btn.addEventListener("click", function () {
+
+                const bookingId = Number(this.dataset.id);
+
+                const found = dayBookings.find(b =>
+                    Number(b.id) === bookingId
+                );
+
+                if (found) {
+                    openDetailsModal(found);
+                }
+
             });
+
         });
+
     }
 
+    // Change date by number of days
     function shiftDate(days) {
-        const current = dateInput.value ? new Date(dateInput.value + "T00:00:00") : new Date();
-        current.setDate(current.getDate() + days);
-        dateInput.value = current.toISOString().split("T")[0];
+
+        const currentDate = dateInput.value
+            ? new Date(dateInput.value + "T00:00:00")
+            : new Date();
+
+        currentDate.setDate(currentDate.getDate() + days);
+
+        // Avoid UTC date conversion
+        dateInput.value = getLocalDate(currentDate);
+
         renderSchedule();
     }
 
-    dateInput.value = new Date().toISOString().split("T")[0];
+    // Initialize today's date
+    if (!dateInput.value) {
+        dateInput.value = getLocalDate(new Date());
+    }
+
     renderSchedule();
 
-    document.getElementById("todayBtn").addEventListener("click", () => {
-        dateInput.value = new Date().toISOString().split("T")[0];
+    // TODAY BUTTON
+    const todayBtn = document.getElementById("todayBtn");
+
+    if (todayBtn) {
+
+        todayBtn.addEventListener("click", function () {
+
+            dateInput.value = getLocalDate(new Date());
+
+            renderSchedule();
+
+        });
+
+    }
+
+    // PREVIOUS DAY BUTTON
+    const prevDateBtn = document.getElementById("prevDateBtn");
+
+    if (prevDateBtn) {
+
+        prevDateBtn.addEventListener("click", function () {
+
+            shiftDate(-1);
+
+        });
+
+    }
+
+    // NEXT DAY BUTTON
+    const nextDateBtn = document.getElementById("nextDateBtn");
+
+    if (nextDateBtn) {
+
+        nextDateBtn.addEventListener("click", function () {
+
+            shiftDate(1);
+
+        });
+
+    }
+
+    // FILTER DATE BUTTON
+    const filterDateBtn = document.getElementById("filterDateBtn");
+
+    if (filterDateBtn) {
+
+        filterDateBtn.addEventListener("click", function () {
+
+            renderSchedule();
+
+        });
+
+    }
+
+    // Manual date selection
+    dateInput.addEventListener("change", function () {
+
         renderSchedule();
+
     });
-    document.getElementById("prevDateBtn").addEventListener("click", () => shiftDate(-1));
-    document.getElementById("nextDateBtn").addEventListener("click", () => shiftDate(1));
-    document.getElementById("filterDateBtn").addEventListener("click", renderSchedule);
-    dateInput.addEventListener("change", renderSchedule);
-    document.getElementById("timelineRoomSearch").addEventListener("input", renderSchedule);
+
+    // Room search
+    const roomSearch = document.getElementById("timelineRoomSearch");
+
+    if (roomSearch) {
+
+        roomSearch.addEventListener("input", function () {
+
+            renderSchedule();
+
+        });
+
+    }
+
 }
+
+
 
 /* ==========================================================================
 7. LIBRARIAN: BOOKING ANALYTICS (booking_analytics.jsp)

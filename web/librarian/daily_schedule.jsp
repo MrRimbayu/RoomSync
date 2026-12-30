@@ -236,7 +236,6 @@
 <!-- Bootstrap JS & Custom Script -->
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="${pageContext.request.contextPath}/assets/js/sidebar_librarian.js"></script>
-<script src="${pageContext.request.contextPath}/assets/js/script.js"></script>
 
 <script>
     window.ROOMSYNC_DATA = {
@@ -249,7 +248,7 @@
             <c:forEach var="b" items="${bookingList}" varStatus="st">
             {
                 id: ${b.bookingId},
-                userId: ${b.userId},
+                userId: "<c:out value='${b.userId}'/>",
                 studentName: "<c:out value='${b.userName}'/>",
                 roomId: ${b.roomId},
                 roomName: "<c:out value='${b.roomName}'/>",
@@ -257,7 +256,7 @@
                 startTime: "${b.startTime}",
                 endTime: "${b.endTime}",
                 pax: ${b.pax},
-                purpose: "<c:out value='${b.purpose}'/>",
+                purpose: `<c:out value='${b.purpose}'/>`,
                 status: "${b.bookingStatus}"
             }${!st.last ? ',' : ''}
             </c:forEach>

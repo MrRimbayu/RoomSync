@@ -254,6 +254,43 @@
     };
 </script>
 <script src="${pageContext.request.contextPath}/assets/js/script.js"></script>
+<script>
+(function () {
+    const start = document.getElementById('startDate');
+    const end = document.getElementById('endDate');
 
+    // format yyyy-mm-dd ikut waktu tempatan
+    function format(d) {
+        return d.getFullYear() + '-' +
+               String(d.getMonth() + 1).padStart(2, '0') + '-' +
+               String(d.getDate()).padStart(2, '0');
+    }
+
+    end.disabled = true;    // disabled selagi start date belum dipilih
+
+    start.addEventListener('change', function () {
+        end.disabled = !start.value;
+        if (!start.value) {
+            end.value = '';
+            return;
+        }
+        const next = new Date(start.value + 'T00:00:00');
+        next.setDate(next.getDate() + 1);
+        end.min = format(next);   // end date mesti selepas start date
+        if (end.value && end.value < end.min) end.value = '';
+    });
+
+    // kalau user taip end date secara manual
+    end.addEventListener('blur', function () {
+        if (end.value && end.value < end.min) end.value = '';
+    });
+
+    document.getElementById('resetFilterBtn').addEventListener('click', function () {
+        start.value = '';
+        end.value = '';
+        end.disabled = true;
+    });
+})();
+</script>
 </body>
 </html>
