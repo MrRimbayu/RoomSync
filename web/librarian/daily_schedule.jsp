@@ -248,7 +248,7 @@
             <c:forEach var="b" items="${bookingList}" varStatus="st">
             {
                 id: ${b.bookingId},
-                userId: ${b.userId},
+                userId: "<c:out value='${b.userId}'/>",
                 studentName: "<c:out value='${b.userName}'/>",
                 roomId: ${b.roomId},
                 roomName: "<c:out value='${b.roomName}'/>",
@@ -256,7 +256,7 @@
                 startTime: "${b.startTime}",
                 endTime: "${b.endTime}",
                 pax: ${b.pax},
-                purpose: "<c:out value='${b.purpose}'/>",
+                purpose: `<c:out value='${b.purpose}'/>`,
                 status: "${b.bookingStatus}"
             }${!st.last ? ',' : ''}
             </c:forEach>
