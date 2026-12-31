@@ -63,9 +63,6 @@
                                 </button>
                             </div>
                             <input type="date" id="scheduleDateInput" class="form-control form-control-sm" style="width: 165px;">
-                            <button type="button" id="filterDateBtn" class="btn btn-primary-roomsync btn-sm">
-                                <i class="bi bi-funnel me-1"></i> Filter Date
-                            </button>
                             <span class="badge bg-light text-dark border py-2 px-3 ms-md-1" id="formattedDateLabel"></span>
                         </div>
                     </div>

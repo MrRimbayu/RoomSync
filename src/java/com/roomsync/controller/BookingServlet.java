@@ -1,3 +1,4 @@
+
 package com.roomsync.controller;
 
 import com.roomsync.dao.BookingDAO;
@@ -43,6 +44,9 @@ public class BookingServlet extends HttpServlet {
         String userId = currentUser.getUserId();
         String action = request.getParameter("action");
 
+        // Automatically update expired bookings in the database.
+        bookingDAO.updateExpiredBookings();
+
         // LIBRARIAN ROUTES
         if ("LIBRARIAN".equalsIgnoreCase(currentUser.getRole())) {
 
@@ -50,12 +54,13 @@ public class BookingServlet extends HttpServlet {
 
                 showLibrarianDashboard(request, response);
 
-            }  else if ("schedule".equalsIgnoreCase(action)) {
+            } else if ("schedule".equalsIgnoreCase(action)) {
 
-    request.setAttribute("roomList", roomDAO.getAllRooms());
-    request.setAttribute("bookingList", bookingDAO.getAllBookings());
-    request.getRequestDispatcher("/librarian/daily_schedule.jsp")
-           .forward(request, response);
+                request.setAttribute("roomList", roomDAO.getAllRooms());
+                request.setAttribute("bookingList", bookingDAO.getAllBookings());
+
+                request.getRequestDispatcher("/librarian/daily_schedule.jsp")
+                       .forward(request, response);
 
             } else if ("analytics".equalsIgnoreCase(action)) {
 
@@ -246,13 +251,10 @@ public class BookingServlet extends HttpServlet {
             throws ServletException, IOException {
 
         List<Room> allRooms = roomDAO.getAllRooms();
-
         List<Booking> allBookings = bookingDAO.getAllBookings();
 
-       
         request.setAttribute("roomList", allRooms);
         request.setAttribute("bookingList", allBookings);
-
 
         request.getRequestDispatcher(
                 "/librarian/librarian_dashboard.jsp"
@@ -409,6 +411,19 @@ public class BookingServlet extends HttpServlet {
             booking.setEndTime(endTime);
             booking.setPax(pax);
             booking.setPurpose(purpose);
+
+            // Get the selected room name.
+            List<Room> roomList = roomDAO.getAllRooms();
+
+            for (int i = 0; i < roomList.size(); i++) {
+
+                Room room = roomList.get(i);
+
+                if (room.getRoomId() == roomId) {
+                    booking.setRoomName(room.getRoomName());
+                    break;
+                }
+            }
 
             boolean success = bookingDAO.insertBooking(booking);
 

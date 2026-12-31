@@ -16,27 +16,32 @@ import java.util.List;
 
 public class BookingDAO {
 
-    /**
-     * Inserts a new confirmed booking record into the database.
-     */
-    public boolean insertBooking(Booking b) {
-        String sql = "INSERT INTO booking (booking_date, pax, purpose, start_time, end_time, booking_status, user_id, room_id) "
-                   + "VALUES (?, ?, ?, ?, ?, 'CONFIRMED', ?, ?)";
-        try (Connection conn = DBConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setDate(1, b.getBookingDate());
-            ps.setInt(2, b.getPax());
-            ps.setString(3, b.getPurpose());
-            ps.setTime(4, b.getStartTime());
-            ps.setTime(5, b.getEndTime());
-            ps.setString(6, b.getUserId());
-            ps.setInt(7, b.getRoomId());
-            return ps.executeUpdate() > 0;
-        } catch (SQLException | ClassNotFoundException e) {
-            e.printStackTrace();
-            return false;
-        }
+/**
+ * Inserts a new confirmed booking record into the database.
+ */
+public boolean insertBooking(Booking b) {
+    String sql = "INSERT INTO booking (booking_date, pax, purpose, start_time, end_time, booking_status, user_id, room_id, room_name) "
+               + "VALUES (?, ?, ?, ?, ?, 'CONFIRMED', ?, ?, ?)";
+
+    try (Connection conn = DBConnection.getConnection();
+         PreparedStatement ps = conn.prepareStatement(sql)) {
+
+        ps.setDate(1, b.getBookingDate());
+        ps.setInt(2, b.getPax());
+        ps.setString(3, b.getPurpose());
+        ps.setTime(4, b.getStartTime());
+        ps.setTime(5, b.getEndTime());
+        ps.setString(6, b.getUserId());
+        ps.setInt(7, b.getRoomId());
+        ps.setString(8, b.getRoomName());
+
+        return ps.executeUpdate() > 0;
+
+    } catch (SQLException | ClassNotFoundException e) {
+        e.printStackTrace();
+        return false;
     }
+}
 
     /**
      * Retrieves all bookings made by a specific user.
@@ -228,6 +233,28 @@ public class BookingDAO {
         double usedHours = getWeeklyUsedHours(userId);
         return (usedHours + requestedHours) <= weeklyLimit;
     }
+    
+    /**
+ * Automatically updates expired confirmed bookings to COMPLETED.
+ */
+public void updateExpiredBookings() {
+
+    String sql = "UPDATE booking "
+               + "SET booking_status = 'COMPLETED' "
+               + "WHERE booking_status = 'CONFIRMED' "
+               + "AND (booking_date < CURRENT_DATE "
+               + "OR (booking_date = CURRENT_DATE "
+               + "AND end_time <= CURRENT_TIME))";
+
+    try (Connection conn = DBConnection.getConnection();
+         PreparedStatement ps = conn.prepareStatement(sql)) {
+
+        ps.executeUpdate();
+
+    } catch (SQLException | ClassNotFoundException e) {
+        e.printStackTrace();
+    }
+}
 
     /**
      * Maps a ResultSet row to a Booking model object.

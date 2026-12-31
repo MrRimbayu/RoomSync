@@ -13,6 +13,7 @@
     <!-- Shared Group Stylesheet -->
     <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/style.css">
 </head>
+
 <body class="d-flex flex-column min-vh-100 auth-bg">
 
     <!-- Main Centered Login Container -->

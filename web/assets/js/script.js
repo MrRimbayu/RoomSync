@@ -15,22 +15,19 @@ document.addEventListener("DOMContentLoaded", function () {
     // 2. Student Page: booking_form.jsp
     setupStudentBookingForm();
 
-    // 3. Student Page: my_bookings.jsp
-    setupMyBookingsStatus();
-
-    // 4. Librarian Page: librarian_dashboard.jsp
+    // 3. Librarian Page: librarian_dashboard.jsp
     setupLibrarianDashboard();
 
-    // 5. Librarian Page: manage_rooms.jsp
+    // 4. Librarian Page: manage_rooms.jsp
     setupManageRoomsPage();
 
-    // 6. Librarian Page: update_room_status.jsp
+    // 5. Librarian Page: update_room_status.jsp
     setupUpdateRoomStatusPage();
 
-    // 7. Librarian Page: daily_schedule.jsp
+    // 6. Librarian Page: daily_schedule.jsp
     setupDailySchedulePage();
 
-    // 8. Librarian Page: booking_analytics.jsp
+    // 7. Librarian Page: booking_analytics.jsp
     setupBookingAnalyticsPage();
 });
 
@@ -140,68 +137,9 @@ function setupTableLiveSearch() {
     });
 }
 
-/* ==========================================================================
-   STUDENT: MY BOOKINGS AUTO-COMPLETE STATUS (my_bookings.jsp)
-   ========================================================================== */
-
-function setupMyBookingsStatus() {
-    // Only run on pages containing the Booking History table
-    const tableBody = document.querySelector("table tbody");
-    if (!tableBody) return;
-
-    function updateStatuses() {
-        const now = new Date();
-        const rows = tableBody.querySelectorAll("tr");
-
-        rows.forEach((row) => {
-            const cells = row.querySelectorAll("td");
-            // Column layout in My Bookings:
-            // [0] No | [1] Room Name | [2] Booking Date | [3] Start Time | [4] End Time | [5] Pax | [6] Purpose | [7] Status | [8] Action
-            if (cells.length < 8) return;
-
-            const dateText = cells[2].textContent.trim();     // e.g. "2026-12-23"
-            const endTimeText = cells[4].textContent.trim();  // e.g. "10:00:00"
-            const statusCell = cells[7];
-            const actionCell = cells[8];
-
-            const badge = statusCell.querySelector(".badge");
-            if (!badge) return;
-
-            const currentStatus = badge.textContent.trim().toUpperCase();
-            // Do not change status if it is already cancelled
-            if (currentStatus === "CANCELLED") return;
-
-            // Combine booking date and end time
-            const bookingEnd = new Date(`${dateText}T${endTimeText}`);
-            if (isNaN(bookingEnd.getTime())) return;
-
-            if (now >= bookingEnd) {
-                // Update text and badge color to COMPLETED (soft green)
-                badge.textContent = "COMPLETED";
-                badge.className = "badge rounded-pill px-3 py-1 bg-success-subtle text-success border border-success-subtle";
-
-                // Disable the Cancel button once the booking has ended
-                if (actionCell) {
-                    const cancelBtn = actionCell.querySelector("button, a");
-                    if (cancelBtn) {
-                        cancelBtn.disabled = true;
-                        cancelBtn.classList.add("disabled", "opacity-50");
-                        cancelBtn.style.pointerEvents = "none";
-                    }
-                }
-            }
-        });
-    }
-
-    // Run once when the page loads
-    updateStatuses();
-
-    // Automatically check every 30 seconds without page refresh
-    setInterval(updateStatuses, 30000);
-}
 
 /* ==========================================================================
-2. STUDENT: BOOKING FORM (booking_form.jsp)
+1. STUDENT: BOOKING FORM (booking_form.jsp)
    ========================================================================== */
 
 function setupStudentBookingForm() {
@@ -346,7 +284,7 @@ function setupStudentBookingForm() {
 }
 
 /* ==========================================================================
-3. LIBRARIAN: DASHBOARD (librarian_dashboard.jsp)
+2. LIBRARIAN: DASHBOARD (librarian_dashboard.jsp)
    ========================================================================== */
 function setupLibrarianDashboard() {
 
@@ -454,7 +392,7 @@ function setupLibrarianDashboard() {
     }
 }
 /* ==========================================================================
-4. LIBRARIAN: MANAGE ROOMS (manage_rooms.jsp)
+3. LIBRARIAN: MANAGE ROOMS (manage_rooms.jsp)
    ========================================================================== */
 
 function setupManageRoomsPage() {
@@ -533,7 +471,7 @@ function setupManageRoomsPage() {
 }
 
 /* ==========================================================================
-5. LIBRARIAN: UPDATE ROOM STATUS (update_room_status.jsp)
+4. LIBRARIAN: UPDATE ROOM STATUS (update_room_status.jsp)
    ========================================================================== */
 
 function setupUpdateRoomStatusPage() {
@@ -585,7 +523,7 @@ function setupUpdateRoomStatusPage() {
 
 
 /* ==========================================================================
-6. LIBRARIAN: DAILY SCHEDULE (daily_schedule.jsp)
+5. LIBRARIAN: DAILY SCHEDULE (daily_schedule.jsp)
    ========================================================================== */
 
 function setupDailySchedulePage() {
@@ -1012,19 +950,6 @@ function setupDailySchedulePage() {
 
     }
 
-    // FILTER DATE BUTTON
-    const filterDateBtn = document.getElementById("filterDateBtn");
-
-    if (filterDateBtn) {
-
-        filterDateBtn.addEventListener("click", function () {
-
-            renderSchedule();
-
-        });
-
-    }
-
     // Manual date selection
     dateInput.addEventListener("change", function () {
 
@@ -1050,7 +975,7 @@ function setupDailySchedulePage() {
 
 
 /* ==========================================================================
-7. LIBRARIAN: BOOKING ANALYTICS (booking_analytics.jsp)
+6. LIBRARIAN: BOOKING ANALYTICS (booking_analytics.jsp)
    ========================================================================== */
 
 function setupBookingAnalyticsPage() {
@@ -1189,7 +1114,126 @@ function setupBookingAnalyticsPage() {
                 maintainAspectRatio: false
             }
         });
+                // 7. Booking Heatmap
+        const heatmapBody = document.getElementById("heatmapBody");
+
+        const timeLabels = [
+            "08:00 AM - 10:00 AM",
+            "10:00 AM - 12:00 PM",
+            "12:00 PM - 02:00 PM",
+            "02:00 PM - 04:00 PM",
+            "04:00 PM - 06:00 PM",
+            "06:00 PM - 08:00 PM",
+            "08:00 PM - 10:00 PM"
+        ];
+
+        const weekdays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+        heatmapBody.innerHTML = "";
+
+        for (let i = 0; i < hourSlots.length; i++) {
+
+            let row = `<tr>
+                <td class="time-col">${timeLabels[i]}</td>`;
+
+            for (let j = 0; j < 7; j++) {
+
+                const count = heatmapMatrix[i][j];
+
+                let heatClass = "heat-low";
+
+                if (count === 1) {
+                    heatClass = "heat-mid";
+                } else if (count >= 2) {
+                    heatClass = "heat-high";
+                }
+
+                row += `
+                    <td class="text-center">
+                        <div class="heatmap-cell ${heatClass}">
+                            ${count}
+                        </div>
+                    </td>`;
+            }
+
+            row += "</tr>";
+
+            heatmapBody.innerHTML += row;
+        }
+                // 8. Peak Booking Hours Chart
+        const peakCanvas = document.getElementById("peakHoursChart");
+
+        if (peakChartInstance) {
+            peakChartInstance.destroy();
+        }
+
+        peakChartInstance = new Chart(peakCanvas, {
+            type: "bar",
+
+            data: {
+                labels: hourLabels,
+
+                datasets: [{
+                    label: "Number of Bookings",
+                    data: hourlyCounts,
+                    backgroundColor: "#2563eb",
+                    borderRadius: 6
+                }]
+            },
+
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+
+                plugins: {
+                    legend: {
+                        display: false
+                    }
+                },
+
+                scales: {
+                    y: {
+                        beginAtZero: true,
+
+                        ticks: {
+                            precision: 0
+                        },
+
+                        title: {
+                            display: true,
+                            text: "Number of Bookings"
+                        }
+                    },
+
+                    x: {
+                        title: {
+                            display: true,
+                            text: "Booking Time"
+                        }
+                    }
+                }
+            }
+        });
+        
     }
 
+        // Display analytics when the page loads.
     renderAnalytics();
+
+    // Apply selected filters.
+    document.getElementById("applyFilterBtn")
+        .addEventListener("click", function () {
+            renderAnalytics();
+        });
+
+    // Reset filters and display all booking data.
+    document.getElementById("resetFilterBtn")
+        .addEventListener("click", function () {
+            document.getElementById("startDate").value = "";
+            document.getElementById("endDate").value = "";
+            document.getElementById("endDate").disabled = true;
+            document.getElementById("roomFilter").value = "all";
+
+            renderAnalytics();
+        });
 }

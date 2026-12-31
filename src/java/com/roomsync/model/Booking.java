@@ -14,6 +14,7 @@ public class Booking {
     private String bookingStatus;
     private String userId;
     private int roomId;
+    
 
     // Display fields populated via SQL JOIN queries
     private String roomName;
