@@ -5,10 +5,12 @@ import com.roomsync.dao.RoomDAO;
 import com.roomsync.model.Booking;
 import com.roomsync.model.Room;
 import com.roomsync.model.User;
+
 import java.io.IOException;
 import java.sql.Date;
 import java.sql.Time;
 import java.util.List;
+
 import javax.servlet.ServletException;
 import javax.servlet.annotation.WebServlet;
 import javax.servlet.http.HttpServlet;
@@ -20,105 +22,145 @@ import javax.servlet.http.HttpSession;
 public class BookingServlet extends HttpServlet {
 
     private static final double WEEKLY_QUOTA_LIMIT = 6.0;
+
     private final BookingDAO bookingDAO = new BookingDAO();
     private final RoomDAO roomDAO = new RoomDAO();
 
     @Override
-    protected void doGet(HttpServletRequest request, HttpServletResponse response)
+    protected void doGet(HttpServletRequest request,
+                         HttpServletResponse response)
             throws ServletException, IOException {
 
         HttpSession session = request.getSession(false);
+
         if (session == null || session.getAttribute("currentUser") == null) {
             response.sendRedirect(request.getContextPath() + "/login.jsp");
             return;
         }
 
         User currentUser = (User) session.getAttribute("currentUser");
+
         String userId = currentUser.getUserId();
         String action = request.getParameter("action");
 
-        // Route librarians to their dedicated pages with live DB data
+        // LIBRARIAN ROUTES
         if ("LIBRARIAN".equalsIgnoreCase(currentUser.getRole())) {
+
             if ("dashboard".equalsIgnoreCase(action)) {
-                List<Room> allRooms = roomDAO.getAllRooms();
-                List<Booking> allBookings = bookingDAO.getAllBookings();
-                request.setAttribute("roomList", allRooms);
-                request.setAttribute("bookingList", allBookings);
-                request.getRequestDispatcher("/librarian/librarian_dashboard.jsp").forward(request, response);
-            } else if ("schedule".equalsIgnoreCase(action)) {
-                response.sendRedirect(request.getContextPath() + "/librarian/daily_schedule.jsp");
+
+                showLibrarianDashboard(request, response);
+
+            }  else if ("schedule".equalsIgnoreCase(action)) {
+
+    request.setAttribute("roomList", roomDAO.getAllRooms());
+    request.setAttribute("bookingList", bookingDAO.getAllBookings());
+    request.getRequestDispatcher("/librarian/daily_schedule.jsp")
+           .forward(request, response);
+
             } else if ("analytics".equalsIgnoreCase(action)) {
-                response.sendRedirect(request.getContextPath() + "/librarian/booking_analytics.jsp");
+
+                showBookingAnalytics(request, response);
+
             } else {
-                List<Room> allRooms = roomDAO.getAllRooms();
-                List<Booking> allBookings = bookingDAO.getAllBookings();
-                request.setAttribute("roomList", allRooms);
-                request.setAttribute("bookingList", allBookings);
-                request.getRequestDispatcher("/librarian/librarian_dashboard.jsp").forward(request, response);
+
+                showLibrarianDashboard(request, response);
+
             }
+
             return;
         }
 
-        // AJAX endpoint: return confirmed booked slots as JSON for a room and date
+        // AJAX: GET CONFIRMED BOOKED SLOTS
         if ("bookedSlots".equalsIgnoreCase(action)) {
+
             response.setContentType("application/json");
             response.setCharacterEncoding("UTF-8");
 
             String roomIdParam = request.getParameter("roomId");
             String dateParam = request.getParameter("date");
+
             StringBuilder json = new StringBuilder("[");
 
             if (roomIdParam != null && dateParam != null
                     && !roomIdParam.isEmpty() && !dateParam.isEmpty()) {
+
                 try {
                     int roomId = Integer.parseInt(roomIdParam);
                     Date bookingDate = Date.valueOf(dateParam);
-                    List<String[]> slots = bookingDAO.getBookedSlots(roomId, bookingDate);
+
+                    List<String[]> slots =
+                            bookingDAO.getBookedSlots(roomId, bookingDate);
 
                     for (int i = 0; i < slots.size(); i++) {
-                        if (i > 0) json.append(",");
-                        json.append("{\"start\":\"").append(slots.get(i)[0])
-                            .append("\",\"end\":\"").append(slots.get(i)[1]).append("\"}");
+
+                        if (i > 0) {
+                            json.append(",");
+                        }
+
+                        json.append("{\"start\":\"")
+                            .append(slots.get(i)[0])
+                            .append("\",\"end\":\"")
+                            .append(slots.get(i)[1])
+                            .append("\"}");
                     }
+
                 } catch (IllegalArgumentException ignored) {
-                    // Return empty JSON array on invalid parameters
+                    // Return empty JSON array for invalid parameters.
                 }
             }
+
             json.append("]");
+
             response.getWriter().write(json.toString());
             return;
         }
-        
-        // Handle booking cancellation
+
+        // CANCEL BOOKING
         if ("cancel".equalsIgnoreCase(action)) {
+
             String bookingIdParam = request.getParameter("bookingId");
+
             if (bookingIdParam != null && !bookingIdParam.trim().isEmpty()) {
+
                 try {
                     int bookingId = Integer.parseInt(bookingIdParam);
                     bookingDAO.cancelBooking(bookingId);
+
                 } catch (NumberFormatException ignored) {
-                    // Ignore invalid bookingId values
+                    // Ignore invalid booking ID.
                 }
             }
-            response.sendRedirect(request.getContextPath() + "/BookingServlet?action=my&status=cancelled");
+
+            response.sendRedirect(
+                request.getContextPath()
+                + "/BookingServlet?action=my&status=cancelled"
+            );
+
             return;
         }
 
-        // Always attach the student's live weekly quota from Apache Derby
+        // STUDENT WEEKLY QUOTA
         attachQuotaAttributes(request, userId);
 
-        // Handle "Student Dashboard" page with live database stats and upcoming reservations
+        // STUDENT DASHBOARD
         if ("dashboard".equalsIgnoreCase(action)) {
-            List<Booking> myBookings = bookingDAO.getBookingsByUserId(userId);
+
+            List<Booking> myBookings =
+                    bookingDAO.getBookingsByUserId(userId);
+
             List<Room> allRooms = roomDAO.getAllRooms();
 
             int activeCount = 0;
             int availableRoomsCount = 0;
+
             Booking nextBooking = null;
 
             for (Booking b : myBookings) {
+
                 if ("CONFIRMED".equalsIgnoreCase(b.getBookingStatus())) {
+
                     activeCount++;
+
                     if (nextBooking == null) {
                         nextBooking = b;
                     }
@@ -126,13 +168,19 @@ public class BookingServlet extends HttpServlet {
             }
 
             for (Room r : allRooms) {
+
                 if ("AVAILABLE".equalsIgnoreCase(r.getRoomStatus())) {
                     availableRoomsCount++;
                 }
             }
 
-            double usedHours = bookingDAO.getWeeklyUsedHours(userId);
-            int quotaPercent = (int) Math.min(100, Math.round((usedHours / WEEKLY_QUOTA_LIMIT) * 100));
+            double usedHours =
+                    bookingDAO.getWeeklyUsedHours(userId);
+
+            int quotaPercent = (int) Math.min(
+                    100,
+                    Math.round((usedHours / WEEKLY_QUOTA_LIMIT) * 100)
+            );
 
             request.setAttribute("bookingList", myBookings);
             request.setAttribute("activeCount", activeCount);
@@ -141,97 +189,219 @@ public class BookingServlet extends HttpServlet {
             request.setAttribute("availableRoomsCount", availableRoomsCount);
             request.setAttribute("totalRoomsCount", allRooms.size());
 
-            request.getRequestDispatcher("/student/student_dashboard.jsp").forward(request, response);
+            request.getRequestDispatcher(
+                    "/student/student_dashboard.jsp"
+            ).forward(request, response);
+
             return;
         }
 
-        // Handle "My Bookings" page (supports my, myBookings, and list)
-        if ("my".equalsIgnoreCase(action) || "myBookings".equalsIgnoreCase(action) || "list".equalsIgnoreCase(action)) {
-            List<Booking> myBookings = bookingDAO.getBookingsByUserId(userId);
+        // MY BOOKINGS
+        if ("my".equalsIgnoreCase(action)
+                || "myBookings".equalsIgnoreCase(action)
+                || "list".equalsIgnoreCase(action)) {
+
+            List<Booking> myBookings =
+                    bookingDAO.getBookingsByUserId(userId);
+
             request.setAttribute("bookingList", myBookings);
-            request.getRequestDispatcher("/student/my_bookings.jsp").forward(request, response);
+
+            request.getRequestDispatcher(
+                    "/student/my_bookings.jsp"
+            ).forward(request, response);
+
             return;
         }
 
-        // Default: Show "Book a Room" form
+        // DEFAULT: BOOKING FORM
         List<Room> roomList = roomDAO.getAllRooms();
+
         request.setAttribute("roomList", roomList);
 
         String roomIdParam = request.getParameter("room_id");
+
         if (roomIdParam != null && !roomIdParam.trim().isEmpty()) {
+
             try {
-                request.setAttribute("selectedRoomId", Integer.parseInt(roomIdParam));
+                request.setAttribute(
+                    "selectedRoomId",
+                    Integer.parseInt(roomIdParam)
+                );
+
             } catch (NumberFormatException ignored) {
-                // Ignore invalid room_id values
+                // Ignore invalid room ID.
             }
         }
 
-        request.getRequestDispatcher("/student/booking_form.jsp").forward(request, response);
+        request.getRequestDispatcher(
+                "/student/booking_form.jsp"
+        ).forward(request, response);
+    }
+
+    /**
+     * Loads librarian dashboard data from the database.
+     */
+    private void showLibrarianDashboard(HttpServletRequest request,
+                                        HttpServletResponse response)
+            throws ServletException, IOException {
+
+        List<Room> allRooms = roomDAO.getAllRooms();
+
+        List<Booking> allBookings = bookingDAO.getAllBookings();
+
+       
+        request.setAttribute("roomList", allRooms);
+        request.setAttribute("bookingList", allBookings);
+
+
+        request.getRequestDispatcher(
+                "/librarian/librarian_dashboard.jsp"
+        ).forward(request, response);
+    }
+
+    /**
+     * Loads booking analytics data from the database.
+     */
+    private void showBookingAnalytics(HttpServletRequest request,
+                                      HttpServletResponse response)
+            throws ServletException, IOException {
+
+        request.setAttribute("roomList", roomDAO.getAllRooms());
+        request.setAttribute("bookingList", bookingDAO.getAllBookings());
+
+        request.getRequestDispatcher(
+                "/librarian/booking_analytics.jsp"
+        ).forward(request, response);
     }
 
     @Override
-    protected void doPost(HttpServletRequest request, HttpServletResponse response)
+    protected void doPost(HttpServletRequest request,
+                          HttpServletResponse response)
             throws ServletException, IOException {
 
         HttpSession session = request.getSession(false);
+
         if (session == null || session.getAttribute("currentUser") == null) {
             response.sendRedirect(request.getContextPath() + "/login.jsp");
             return;
         }
 
         User currentUser = (User) session.getAttribute("currentUser");
+
         String userId = currentUser.getUserId();
 
         try {
-            int roomId = Integer.parseInt(request.getParameter("roomId"));
-            Date bookingDate = Date.valueOf(request.getParameter("bookingDate"));
 
-            // Reject past booking dates
+            int roomId = Integer.parseInt(
+                    request.getParameter("roomId")
+            );
+
+            Date bookingDate = Date.valueOf(
+                    request.getParameter("bookingDate")
+            );
+
+            // Reject past booking dates.
             Date today = new Date(System.currentTimeMillis());
+
             if (bookingDate.toLocalDate().isBefore(today.toLocalDate())) {
-                reloadFormWithError(request, response, userId, roomId,
-                        "You cannot book a room for a past date. Please select today or a future date.");
+
+                reloadFormWithError(
+                    request,
+                    response,
+                    userId,
+                    roomId,
+                    "You cannot book a room for a past date. Please select today or a future date."
+                );
+
                 return;
             }
 
-            String startTimeParam = request.getParameter("startTime");
-            double requestedHours = Double.parseDouble(request.getParameter("duration"));
-            int pax = Integer.parseInt(request.getParameter("pax"));
+            String startTimeParam =
+                    request.getParameter("startTime");
+
+            double requestedHours = Double.parseDouble(
+                    request.getParameter("duration")
+            );
+
+            int pax = Integer.parseInt(
+                    request.getParameter("pax")
+            );
+
             String purpose = request.getParameter("purpose");
 
-            // Normalize HH:mm input to HH:mm:ss for java.sql.Time
+            // Normalize HH:mm to HH:mm:ss.
             if (startTimeParam != null && startTimeParam.length() == 5) {
                 startTimeParam += ":00";
             }
 
             Time startTime = Time.valueOf(startTimeParam);
-            long durationMillis = (long) (requestedHours * 60 * 60 * 1000);
-            Time endTime = new Time(startTime.getTime() + durationMillis);
+
+            long durationMillis =
+                    (long) (requestedHours * 60 * 60 * 1000);
+
+            Time endTime = new Time(
+                    startTime.getTime() + durationMillis
+            );
 
             if (requestedHours <= 0) {
-                reloadFormWithError(request, response, userId, roomId,
-                        "Booking duration must be greater than zero.");
+
+                reloadFormWithError(
+                    request,
+                    response,
+                    userId,
+                    roomId,
+                    "Booking duration must be greater than zero."
+                );
+
                 return;
             }
 
-            // 1. Enforce per-student weekly quota limit
-            double remainingQuota = bookingDAO.getRemainingWeeklyQuota(userId, WEEKLY_QUOTA_LIMIT);
-            if (!bookingDAO.hasSufficientQuota(userId, requestedHours, WEEKLY_QUOTA_LIMIT)) {
-                reloadFormWithError(request, response, userId, roomId,
-                        "Weekly quota exceeded. You have " + String.format("%.1f", remainingQuota)
-                        + " hour(s) remaining this week. Please wait until next Monday for your quota reset.");
+            // 1. Check weekly quota.
+            double remainingQuota =
+                    bookingDAO.getRemainingWeeklyQuota(
+                            userId,
+                            WEEKLY_QUOTA_LIMIT
+                    );
+
+            if (!bookingDAO.hasSufficientQuota(
+                    userId,
+                    requestedHours,
+                    WEEKLY_QUOTA_LIMIT)) {
+
+                reloadFormWithError(
+                    request,
+                    response,
+                    userId,
+                    roomId,
+                    "Weekly quota exceeded. You have "
+                    + String.format("%.1f", remainingQuota)
+                    + " hour(s) remaining this week. Please wait until next Monday for your quota reset."
+                );
+
                 return;
             }
 
-            // 2. Check for overlapping confirmed bookings in the same room
-            if (bookingDAO.hasTimeConflict(roomId, bookingDate, startTime, endTime)) {
-                reloadFormWithError(request, response, userId, roomId,
-                        "This room is already booked during the selected time slot. Please choose another time.");
+            // 2. Check overlapping confirmed bookings.
+            if (bookingDAO.hasTimeConflict(
+                    roomId,
+                    bookingDate,
+                    startTime,
+                    endTime)) {
+
+                reloadFormWithError(
+                    request,
+                    response,
+                    userId,
+                    roomId,
+                    "This room is already booked during the selected time slot. Please choose another time."
+                );
+
                 return;
             }
 
-            // 3. Insert the new confirmed booking
+            // 3. Insert booking.
             Booking booking = new Booking();
+
             booking.setRoomId(roomId);
             booking.setUserId(userId);
             booking.setBookingDate(bookingDate);
@@ -241,26 +411,51 @@ public class BookingServlet extends HttpServlet {
             booking.setPurpose(purpose);
 
             boolean success = bookingDAO.insertBooking(booking);
+
             if (success) {
-                // Redirect through BookingServlet so bookingList, remainingHours, and confirmation alert load
-                response.sendRedirect(request.getContextPath() + "/BookingServlet?action=my&status=booked");
+
+                response.sendRedirect(
+                    request.getContextPath()
+                    + "/BookingServlet?action=my&status=booked"
+                );
+
             } else {
-                reloadFormWithError(request, response, userId, roomId,
-                        "Failed to save your booking. Please try again.");
+
+                reloadFormWithError(
+                    request,
+                    response,
+                    userId,
+                    roomId,
+                    "Failed to save your booking. Please try again."
+                );
             }
 
         } catch (IllegalArgumentException | NullPointerException e) {
-            reloadFormWithError(request, response, userId, null,
-                    "Invalid booking input. Please verify all fields and try again.");
+
+            reloadFormWithError(
+                request,
+                response,
+                userId,
+                null,
+                "Invalid booking input. Please verify all fields and try again."
+            );
         }
     }
 
     /**
-     * Attaches the logged-in student's weekly quota attributes to the request.
+     * Attaches weekly quota attributes.
      */
-    private void attachQuotaAttributes(HttpServletRequest request, String userId) {
-        double usedHours = bookingDAO.getWeeklyUsedHours(userId);
-        double remainingQuota = bookingDAO.getRemainingWeeklyQuota(userId, WEEKLY_QUOTA_LIMIT);
+    private void attachQuotaAttributes(HttpServletRequest request,
+                                       String userId) {
+
+        double usedHours =
+                bookingDAO.getWeeklyUsedHours(userId);
+
+        double remainingQuota =
+                bookingDAO.getRemainingWeeklyQuota(
+                        userId,
+                        WEEKLY_QUOTA_LIMIT
+                );
 
         request.setAttribute("weeklyLimit", WEEKLY_QUOTA_LIMIT);
         request.setAttribute("usedHours", usedHours);
@@ -269,17 +464,33 @@ public class BookingServlet extends HttpServlet {
     }
 
     /**
-     * Reloads booking_form.jsp with quota data, room list, and an error message.
+     * Reloads booking form with error message.
      */
-    private void reloadFormWithError(HttpServletRequest request, HttpServletResponse response,
-                                     String userId, Integer selectedRoomId, String message)
+    private void reloadFormWithError(HttpServletRequest request,
+                                     HttpServletResponse response,
+                                     String userId,
+                                     Integer selectedRoomId,
+                                     String message)
             throws ServletException, IOException {
+
         attachQuotaAttributes(request, userId);
-        request.setAttribute("roomList", roomDAO.getAllRooms());
+
+        request.setAttribute(
+                "roomList",
+                roomDAO.getAllRooms()
+        );
+
         if (selectedRoomId != null) {
-            request.setAttribute("selectedRoomId", selectedRoomId);
+            request.setAttribute(
+                    "selectedRoomId",
+                    selectedRoomId
+            );
         }
+
         request.setAttribute("errorMessage", message);
-        request.getRequestDispatcher("/student/booking_form.jsp").forward(request, response);
+
+        request.getRequestDispatcher(
+                "/student/booking_form.jsp"
+        ).forward(request, response);
     }
 }

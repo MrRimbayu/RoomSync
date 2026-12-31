@@ -244,5 +244,5 @@ public class BookingDAO {
         b.setUserId(rs.getString("user_id"));
         b.setRoomId(rs.getInt("room_id"));
         return b;
-    }
+    } 
 }
