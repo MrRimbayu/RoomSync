@@ -82,7 +82,7 @@ function renderSidebar() {
         }
     });
 
-    // Pasang fungsi togol sidebar pada butang #sidebarToggle
+    /* Pasang fungsi togol sidebar pada butang #sidebarToggle
     const toggleBtn = document.getElementById('sidebarToggle');
     if (toggleBtn) {
         toggleBtn.addEventListener('click', function () {
@@ -92,7 +92,7 @@ function renderSidebar() {
                 mainContent.classList.toggle('expanded');
             }
         });
-    }
+    }*/
 }
 
 document.addEventListener('DOMContentLoaded', function () {
