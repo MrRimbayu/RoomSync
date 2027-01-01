@@ -13,7 +13,6 @@
     <!-- Shared Group Stylesheet -->
     <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/style.css">
 </head>
-
 <body class="d-flex flex-column min-vh-100 auth-bg">
 
     <!-- Main Centered Login Container -->
@@ -27,7 +26,7 @@
                         <i class="bi bi-door-open-fill text-primary fs-2 me-2"></i>
                         <span class="fs-3 fw-bold text-white">RoomSync</span>
                     </a>
-                    <p class="text-white-50 small mb-0">Biblio-Space Library Room Reservation System</p>
+                    <p class="text-white-50 small mb-0">Library Space Reservation System</p>
                 </div>
 
                 <!-- Login Card -->
@@ -84,7 +83,10 @@
                             </div>
                             <div class="input-group">
                                 <span class="input-group-text bg-white"><i class="bi bi-lock text-muted"></i></span>
-                                <input type="password" class="form-control border-start-0" id="password" name="password" placeholder="Enter your password" required>
+                                <input type="password" class="form-control border-start-0 border-end-0" id="password" name="password" placeholder="Enter your password" required>
+                                <span class="input-group-text bg-white border-start-0" style="cursor: pointer;" onclick="togglePassword('password', 'togglePasswordIcon')" role="button" aria-label="Show or hide password">
+                                    <i class="bi bi-eye text-muted" id="togglePasswordIcon"></i>
+                                </span>
                             </div>
                         </div>
 
@@ -133,5 +135,20 @@
     <!-- JAVASCRIPT SCRIPT -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script src="${pageContext.request.contextPath}/assets/js/script.js"></script>
+    <script>
+        function togglePassword(inputId, iconId) {
+            const input = document.getElementById(inputId);
+            const icon = document.getElementById(iconId);
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.classList.remove('bi-eye');
+                icon.classList.add('bi-eye-slash');
+            } else {
+                input.type = 'password';
+                icon.classList.remove('bi-eye-slash');
+                icon.classList.add('bi-eye');
+            }
+        }
+    </script>
 </body>
 </html>
