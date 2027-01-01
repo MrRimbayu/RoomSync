@@ -16,32 +16,31 @@ import java.util.List;
 
 public class BookingDAO {
 
-/**
- * Inserts a new confirmed booking record into the database.
- */
-public boolean insertBooking(Booking b) {
-    String sql = "INSERT INTO booking (booking_date, pax, purpose, start_time, end_time, booking_status, user_id, room_id, room_name) "
-               + "VALUES (?, ?, ?, ?, ?, 'CONFIRMED', ?, ?, ?)";
+    /**
+     * Inserts a new confirmed booking record into the database.
+     */
+    public boolean insertBooking(Booking b) {
+        String sql = "INSERT INTO booking (booking_date, pax, purpose, start_time, end_time, booking_status, user_id, room_id) "
+                   + "VALUES (?, ?, ?, ?, ?, 'CONFIRMED', ?, ?)";
 
-    try (Connection conn = DBConnection.getConnection();
-         PreparedStatement ps = conn.prepareStatement(sql)) {
+        try (Connection conn = DBConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
 
-        ps.setDate(1, b.getBookingDate());
-        ps.setInt(2, b.getPax());
-        ps.setString(3, b.getPurpose());
-        ps.setTime(4, b.getStartTime());
-        ps.setTime(5, b.getEndTime());
-        ps.setString(6, b.getUserId());
-        ps.setInt(7, b.getRoomId());
-        ps.setString(8, b.getRoomName());
+            ps.setDate(1, b.getBookingDate());
+            ps.setInt(2, b.getPax());
+            ps.setString(3, b.getPurpose());
+            ps.setTime(4, b.getStartTime());
+            ps.setTime(5, b.getEndTime());
+            ps.setString(6, b.getUserId());
+            ps.setInt(7, b.getRoomId());
 
-        return ps.executeUpdate() > 0;
+            return ps.executeUpdate() > 0;
 
-    } catch (SQLException | ClassNotFoundException e) {
-        e.printStackTrace();
-        return false;
+        } catch (SQLException | ClassNotFoundException e) {
+            e.printStackTrace();
+            return false;
+        }
     }
-}
 
     /**
      * Retrieves all bookings made by a specific user.
@@ -110,7 +109,7 @@ public boolean insertBooking(Booking b) {
             return false;
         }
     }
-    
+
     /**
      * Fetch confirmed booking time ranges for a specific room and date.
      */
@@ -233,94 +232,88 @@ public boolean insertBooking(Booking b) {
         double usedHours = getWeeklyUsedHours(userId);
         return (usedHours + requestedHours) <= weeklyLimit;
     }
-    
+
     /**
- * Automatically updates expired confirmed bookings to COMPLETED.
- */
-public void updateExpiredBookings() {
+     * Automatically updates expired confirmed bookings to COMPLETED.
+     */
+    public void updateExpiredBookings() {
+        String sql = "UPDATE booking "
+                   + "SET booking_status = 'COMPLETED' "
+                   + "WHERE booking_status = 'CONFIRMED' "
+                   + "AND (booking_date < CURRENT_DATE "
+                   + "OR (booking_date = CURRENT_DATE "
+                   + "AND end_time <= CURRENT_TIME))";
 
-    String sql = "UPDATE booking "
-               + "SET booking_status = 'COMPLETED' "
-               + "WHERE booking_status = 'CONFIRMED' "
-               + "AND (booking_date < CURRENT_DATE "
-               + "OR (booking_date = CURRENT_DATE "
-               + "AND end_time <= CURRENT_TIME))";
+        try (Connection conn = DBConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
 
-    try (Connection conn = DBConnection.getConnection();
-         PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.executeUpdate();
 
-        ps.executeUpdate();
-
-    } catch (SQLException | ClassNotFoundException e) {
-        e.printStackTrace();
+        } catch (SQLException | ClassNotFoundException e) {
+            e.printStackTrace();
+        }
     }
-}
 
-/**
- * Retrieves the total number of bookings for the past 7 days.
- */
-public List<Integer> getDailyBookingCounts() {
+    /**
+     * Retrieves the total number of bookings for the past 7 days.
+     */
+    public List<Integer> getDailyBookingCounts() {
+        List<Integer> dailyCounts = new ArrayList<>();
 
-    List<Integer> dailyCounts = new ArrayList<>();
+        LocalDate today = LocalDate.now();
+        LocalDate startDate = today.minusDays(6);
 
-    LocalDate today = LocalDate.now();
-    LocalDate startDate = today.minusDays(6);
+        String sql = "SELECT COUNT(*) AS total "
+                   + "FROM booking "
+                   + "WHERE booking_date = ?";
 
-    String sql = "SELECT COUNT(*) AS total "
-               + "FROM booking "
-               + "WHERE booking_date = ?";
+        try (Connection conn = DBConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
 
-    try (Connection conn = DBConnection.getConnection();
-         PreparedStatement ps = conn.prepareStatement(sql)) {
+            for (int i = 0; i < 7; i++) {
+                LocalDate currentDate = startDate.plusDays(i);
+                ps.setDate(1, Date.valueOf(currentDate));
 
-        for (int i = 0; i < 7; i++) {
-
-            LocalDate currentDate = startDate.plusDays(i);
-
-            ps.setDate(1, Date.valueOf(currentDate));
-
-            try (ResultSet rs = ps.executeQuery()) {
-
-                if (rs.next()) {
-                    dailyCounts.add(rs.getInt("total"));
-                } else {
-                    dailyCounts.add(0);
+                try (ResultSet rs = ps.executeQuery()) {
+                    if (rs.next()) {
+                        dailyCounts.add(rs.getInt("total"));
+                    } else {
+                        dailyCounts.add(0);
+                    }
                 }
             }
+
+        } catch (SQLException | ClassNotFoundException e) {
+            e.printStackTrace();
         }
 
-    } catch (SQLException | ClassNotFoundException e) {
-        e.printStackTrace();
+        return dailyCounts;
     }
 
-    return dailyCounts;
-}
+    /**
+     * Retrieves the total number of bookings for today.
+     */
+    public int getTotalBookingsToday() {
+        int total = 0;
 
-/**
- * Retrieves the total number of bookings for today.
- */
-public int getTotalBookingsToday() {
+        String sql = "SELECT COUNT(*) AS total "
+                   + "FROM booking "
+                   + "WHERE booking_date = CURRENT_DATE";
 
-    int total = 0;
+        try (Connection conn = DBConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
 
-    String sql = "SELECT COUNT(*) AS total "
-               + "FROM booking "
-               + "WHERE booking_date = CURRENT_DATE";
+            if (rs.next()) {
+                total = rs.getInt("total");
+            }
 
-    try (Connection conn = DBConnection.getConnection();
-         PreparedStatement ps = conn.prepareStatement(sql);
-         ResultSet rs = ps.executeQuery()) {
-
-        if (rs.next()) {
-            total = rs.getInt("total");
+        } catch (SQLException | ClassNotFoundException e) {
+            e.printStackTrace();
         }
 
-    } catch (SQLException | ClassNotFoundException e) {
-        e.printStackTrace();
+        return total;
     }
-
-    return total;
-}
 
     /**
      * Maps a ResultSet row to a Booking model object.
@@ -337,5 +330,5 @@ public int getTotalBookingsToday() {
         b.setUserId(rs.getString("user_id"));
         b.setRoomId(rs.getInt("room_id"));
         return b;
-    } 
+    }
 }
