@@ -11,6 +11,8 @@ document.addEventListener("DOMContentLoaded", function () {
     setupPasswordToggles();
     setupMinBookingDate();
     setupTableLiveSearch();
+    setupBackForwardCacheGuard();
+    setupIdleAutoLogout();
 
     // 2. Student Page: booking_form.jsp
     setupStudentBookingForm();
@@ -135,6 +137,60 @@ function setupTableLiveSearch() {
             row.style.display = text.includes(keyword) ? "" : "none";
         });
     });
+}
+
+/**
+ * Forces a page reload if restored from browser back-forward cache (bfcache)
+ * so logged-out users cannot view stale protected pages using arrow buttons.
+ */
+function setupBackForwardCacheGuard() {
+    window.addEventListener("pageshow", function (event) {
+        if (event.persisted) {
+            window.location.reload();
+        }
+    });
+}
+
+/**
+ * Automatically logs out the user after a period of inactivity.
+ * Only runs on protected pages (ignores login, register, reset password, and index).
+ */
+function setupIdleAutoLogout() {
+    const path = window.location.pathname.toLowerCase();
+    const isPublicPage = path.endsWith("/login.jsp") ||
+                         path.endsWith("/register.jsp") ||
+                         path.endsWith("/reset_password.jsp") ||
+                         path.endsWith("/index.jsp") ||
+                         path.endsWith("/roomsync/");
+    if (isPublicPage) return;
+
+    // Set idle timeout in milliseconds (e.g., 10 minutes = 10 * 60 * 1000)
+    // For quick testing, temporarily change this to 10000 (10 seconds)
+    const IDLE_TIMEOUT = 10 * 60 * 1000;
+    let idleTimer;
+
+    function getLogoutUrl() {
+        const pathParts = window.location.pathname.split("/");
+        const contextPath = pathParts.length > 1 ? "/" + pathParts[1] : "";
+        return contextPath + "/LogoutServlet";
+    }
+
+    function resetIdleTimer() {
+        clearTimeout(idleTimer);
+        idleTimer = setTimeout(function () {
+            sessionStorage.removeItem("roomSyncCurrentUser");
+            sessionStorage.clear();
+            alert("Your session has expired due to inactivity.");
+            window.location.href = getLogoutUrl();
+        }, IDLE_TIMEOUT);
+    }
+
+    const events = ["mousemove", "mousedown", "keypress", "scroll", "touchstart", "click"];
+    events.forEach(function (event) {
+        document.addEventListener(event, resetIdleTimer, true);
+    });
+
+    resetIdleTimer();
 }
 
 
@@ -1261,4 +1317,10 @@ if (resetFilterBtn) {
         renderAnalytics();
     });
     }
+    
+    window.addEventListener('pageshow', function (event) {
+    if (event.persisted) {
+        window.location.reload();
+    }
+});
 }

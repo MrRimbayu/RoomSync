@@ -98,3 +98,9 @@ function renderSidebar() {
 document.addEventListener('DOMContentLoaded', function () {
     renderSidebar();
 });
+
+window.addEventListener('pageshow', function (event) {
+    if (event.persisted) {
+        window.location.reload();
+    }
+});
