@@ -30,51 +30,71 @@ public class RoomServlet extends HttpServlet {
 
         if ("details".equalsIgnoreCase(action)) {
             String roomIdParam = request.getParameter("room_id");
+
             if (roomIdParam != null && !roomIdParam.trim().isEmpty()) {
-                int roomId = Integer.parseInt(roomIdParam);
-                Room room = roomDAO.getRoomById(roomId);
-                List<Booking> roomBookings = bookingDAO.getConfirmedBookingsByRoomId(roomId);
-                request.setAttribute("room", room);
-                request.setAttribute("roomBookings", roomBookings);
+                try {
+                    int roomId = Integer.parseInt(roomIdParam.trim());
+                    Room room = roomDAO.getRoomById(roomId);
+                    List<Booking> roomBookings =
+                            bookingDAO.getConfirmedBookingsByRoomId(roomId);
+
+                    request.setAttribute("room", room);
+                    request.setAttribute("roomBookings", roomBookings);
+                } catch (NumberFormatException e) {
+                    response.sendError(HttpServletResponse.SC_BAD_REQUEST,
+                            "Invalid room ID.");
+                    return;
+                }
             }
-            request.getRequestDispatcher("/student/room_details.jsp").forward(request, response);
+
+            request.getRequestDispatcher("/student/room_details.jsp")
+                    .forward(request, response);
 
         } else if ("manage".equalsIgnoreCase(action)) {
-            if (!isLibrarian(request, response)) return;
+            if (!isLibrarian(request, response)) {
+                return;
+            }
 
-            List<Room> rooms = roomDAO.getAllRooms();
-            request.setAttribute("roomList", rooms);
-            request.getRequestDispatcher("/librarian/manage_rooms.jsp").forward(request, response);
+            loadManageRoomsPage(request, response);
 
         } else if ("statusForm".equalsIgnoreCase(action)) {
-            if (!isLibrarian(request, response)) return;
+            if (!isLibrarian(request, response)) {
+                return;
+            }
 
             List<Room> rooms = roomDAO.getAllRooms();
             List<RoomStatusHistory> logs = roomDAO.getRecentStatusHistory();
 
             String roomIdParam = request.getParameter("roomId");
-            if (roomIdParam != null && !roomIdParam.isEmpty()) {
+            if (roomIdParam != null && !roomIdParam.trim().isEmpty()) {
                 try {
-                    request.setAttribute("selectedRoomId", Integer.parseInt(roomIdParam));
-                } catch (NumberFormatException ignored) {
+                    request.setAttribute("selectedRoomId",
+                            Integer.parseInt(roomIdParam.trim()));
+                } catch (NumberFormatException e) {
+                    response.sendError(HttpServletResponse.SC_BAD_REQUEST,
+                            "Invalid room ID.");
+                    return;
                 }
             }
 
             request.setAttribute("roomList", rooms);
             request.setAttribute("statusLogs", logs);
-            request.getRequestDispatcher("/librarian/update_room_status.jsp").forward(request, response);
+
+            request.getRequestDispatcher("/librarian/update_room_status.jsp")
+                    .forward(request, response);
 
         } else {
             HttpSession session = request.getSession(false);
-            User user = (session != null) ? (User) session.getAttribute("currentUser") : null;
-            if (user != null && "LIBRARIAN".equalsIgnoreCase(user.getRole())) {
-                List<Room> rooms = roomDAO.getAllRooms();
-                request.setAttribute("roomList", rooms);
-                request.getRequestDispatcher("/librarian/manage_rooms.jsp").forward(request, response);
+            User user = (session != null)
+                    ? (User) session.getAttribute("currentUser") : null;
+
+            if (user != null
+                    && "LIBRARIAN".equalsIgnoreCase(user.getRole())) {
+                loadManageRoomsPage(request, response);
                 return;
             }
 
-            // --- FILTER LOGIC FOR STUDENT BROWSE ROOMS ---
+            // Filter logic for student Browse Rooms.
             String statusFilter = request.getParameter("room_status");
             String capacityParam = request.getParameter("capacity");
             int minCapacity = 0;
@@ -82,32 +102,38 @@ public class RoomServlet extends HttpServlet {
             if (capacityParam != null && !capacityParam.trim().isEmpty()) {
                 try {
                     minCapacity = Integer.parseInt(capacityParam.trim());
-                } catch (NumberFormatException ignored) {
+                } catch (NumberFormatException e) {
+                    response.sendError(HttpServletResponse.SC_BAD_REQUEST,
+                            "Invalid capacity value.");
+                    return;
                 }
             }
 
             List<Room> allRooms = roomDAO.getAllRooms();
             List<Room> filteredRooms = new ArrayList<>();
 
-            for (Room r : allRooms) {
+            for (Room room : allRooms) {
                 boolean matchesStatus = true;
+
                 if (statusFilter != null && !statusFilter.trim().isEmpty()) {
-                    matchesStatus = statusFilter.trim().equalsIgnoreCase(r.getRoomStatus());
+                    matchesStatus = statusFilter.trim()
+                            .equalsIgnoreCase(room.getRoomStatus());
                 }
 
-                boolean matchesCapacity = true;
-                if (minCapacity > 0) {
-                    matchesCapacity = r.getCapacity() >= minCapacity;
-                }
+                boolean matchesCapacity = minCapacity <= 0
+                        || room.getCapacity() >= minCapacity;
 
                 if (matchesStatus && matchesCapacity) {
-                    filteredRooms.add(r);
+                    filteredRooms.add(room);
                 }
             }
 
-            System.out.println("[RoomServlet] Loaded rooms count: " + filteredRooms.size());
+            System.out.println("[RoomServlet] Loaded rooms count: "
+                    + filteredRooms.size());
+
             request.setAttribute("roomList", filteredRooms);
-            request.getRequestDispatcher("/student/room_list.jsp").forward(request, response);
+            request.getRequestDispatcher("/student/room_list.jsp")
+                    .forward(request, response);
         }
     }
 
@@ -118,88 +144,149 @@ public class RoomServlet extends HttpServlet {
         request.setCharacterEncoding("UTF-8");
         String action = request.getParameter("action");
 
-        if (!isLibrarian(request, response)) return;
+        if (!isLibrarian(request, response)) {
+            return;
+        }
 
         HttpSession session = request.getSession(false);
         User librarian = (User) session.getAttribute("currentUser");
 
         try {
             if ("addRoom".equalsIgnoreCase(action)) {
-                Room r = new Room();
-                r.setRoomName(request.getParameter("roomName").trim());
-                r.setCapacity(Integer.parseInt(request.getParameter("capacity")));
-                r.setFacilities(request.getParameter("facilities") != null ? request.getParameter("facilities").trim() : "");
-                String status = request.getParameter("roomStatus");
-                r.setRoomStatus((status != null && !status.isEmpty()) ? status : "AVAILABLE");
+                Room room = new Room();
+                room.setRoomName(request.getParameter("roomName").trim());
+                room.setCapacity(Integer.parseInt(
+                        request.getParameter("capacity")));
+                room.setFacilities(request.getParameter("facilities") != null
+                        ? request.getParameter("facilities").trim() : "");
 
-                if (roomDAO.addRoom(r, librarian.getUserId())) {
-                    response.sendRedirect(request.getContextPath() + "/RoomServlet?action=manage&status=added");
+                String status = request.getParameter("roomStatus");
+                room.setRoomStatus(status != null && !status.trim().isEmpty()
+                        ? status.trim() : "AVAILABLE");
+
+                if (roomDAO.addRoom(room, librarian.getUserId())) {
+                    response.sendRedirect(request.getContextPath()
+                            + "/RoomServlet?action=manage&status=added");
                 } else {
-                    response.sendRedirect(request.getContextPath() + "/RoomServlet?action=manage&status=error");
+                    response.sendRedirect(request.getContextPath()
+                            + "/RoomServlet?action=manage&status=error");
                 }
 
             } else if ("updateRoom".equalsIgnoreCase(action)) {
-                Room r = new Room();
-                r.setRoomId(Integer.parseInt(request.getParameter("roomId")));
-                r.setRoomName(request.getParameter("roomName").trim());
-                r.setCapacity(Integer.parseInt(request.getParameter("capacity")));
-                r.setFacilities(request.getParameter("facilities") != null ? request.getParameter("facilities").trim() : "");
-                r.setRoomStatus(request.getParameter("roomStatus"));
+                Room room = new Room();
+                room.setRoomId(Integer.parseInt(
+                        request.getParameter("roomId")));
+                room.setRoomName(request.getParameter("roomName").trim());
+                room.setCapacity(Integer.parseInt(
+                        request.getParameter("capacity")));
+                room.setFacilities(request.getParameter("facilities") != null
+                        ? request.getParameter("facilities").trim() : "");
+                room.setRoomStatus(request.getParameter("roomStatus"));
 
-                if (roomDAO.updateRoom(r, librarian.getUserId())) {
-                    response.sendRedirect(request.getContextPath() + "/RoomServlet?action=manage&status=updated");
+                if (roomDAO.updateRoom(room, librarian.getUserId())) {
+                    response.sendRedirect(request.getContextPath()
+                            + "/RoomServlet?action=manage&status=updated");
                 } else {
-                    response.sendRedirect(request.getContextPath() + "/RoomServlet?action=manage&status=error");
+                    response.sendRedirect(request.getContextPath()
+                            + "/RoomServlet?action=manage&status=error");
                 }
 
             } else if ("deleteRoom".equalsIgnoreCase(action)) {
-                int roomId = Integer.parseInt(request.getParameter("roomId"));
+                int roomId = Integer.parseInt(
+                        request.getParameter("roomId"));
+
                 if (roomDAO.deleteRoom(roomId)) {
-                    response.sendRedirect(request.getContextPath() + "/RoomServlet?action=manage&status=deleted");
+                    response.sendRedirect(request.getContextPath()
+                            + "/RoomServlet?action=manage&status=deleted");
                 } else {
-                    response.sendRedirect(request.getContextPath() + "/RoomServlet?action=manage&status=delete_error");
+                    response.sendRedirect(request.getContextPath()
+                            + "/RoomServlet?action=manage&status=delete_error");
                 }
 
             } else if ("updateStatus".equalsIgnoreCase(action)) {
-                int roomId = Integer.parseInt(request.getParameter("roomId"));
+                int roomId = Integer.parseInt(
+                        request.getParameter("roomId"));
                 String newStatus = request.getParameter("roomStatus");
                 String reasonCategory = request.getParameter("reasonCategory");
                 String remarks = request.getParameter("remarks");
 
-                String combinedNote = (remarks != null && !remarks.trim().isEmpty())
-                        ? reasonCategory + " — " + remarks.trim()
-                        : reasonCategory;
+                if (newStatus == null || newStatus.trim().isEmpty()
+                        || reasonCategory == null
+                        || reasonCategory.trim().isEmpty()) {
+                    response.sendRedirect(request.getContextPath()
+                            + "/RoomServlet?action=statusForm&roomId="
+                            + roomId + "&status=error");
+                    return;
+                }
+
+                String combinedNote =
+                        (remarks != null && !remarks.trim().isEmpty())
+                        ? reasonCategory.trim() + " — " + remarks.trim()
+                        : reasonCategory.trim();
 
                 boolean updated = roomDAO.updateRoomStatus(
                         roomId,
-                        newStatus,
+                        newStatus.trim(),
                         combinedNote,
                         librarian.getUserId()
                 );
 
                 if (updated) {
                     response.sendRedirect(request.getContextPath()
-                            + "/RoomServlet?action=statusForm&roomId=" + roomId + "&status=updated");
+                            + "/RoomServlet?action=statusForm&roomId="
+                            + roomId + "&status=updated");
                 } else {
-                    request.setAttribute("errorMessage", "Failed to update room status in the database.");
-                    doGet(request, response);
+                    response.sendRedirect(request.getContextPath()
+                            + "/RoomServlet?action=statusForm&roomId="
+                            + roomId + "&status=error");
                 }
+
             } else {
-                response.sendRedirect(request.getContextPath() + "/RoomServlet?action=manage");
+                response.sendRedirect(request.getContextPath()
+                        + "/RoomServlet?action=manage");
             }
+
+        } catch (NumberFormatException e) {
+            e.printStackTrace();
+            response.sendRedirect(request.getContextPath()
+                    + "/RoomServlet?action=manage&status=error");
         } catch (Exception e) {
             e.printStackTrace();
-            response.sendRedirect(request.getContextPath() + "/RoomServlet?action=manage&status=error");
+            response.sendRedirect(request.getContextPath()
+                    + "/RoomServlet?action=manage&status=error");
         }
     }
 
-    private boolean isLibrarian(HttpServletRequest request, HttpServletResponse response) throws IOException {
+    /**
+     * Loads the librarian Manage Rooms page, including recent status history.
+     */
+    private void loadManageRoomsPage(HttpServletRequest request,
+            HttpServletResponse response)
+            throws ServletException, IOException {
+
+        List<Room> rooms = roomDAO.getAllRooms();
+        List<RoomStatusHistory> logs = roomDAO.getRecentStatusHistory();
+
+        request.setAttribute("roomList", rooms);
+        request.setAttribute("statusLogs", logs);
+
+        request.getRequestDispatcher("/librarian/manage_rooms.jsp")
+                .forward(request, response);
+    }
+
+    private boolean isLibrarian(HttpServletRequest request,
+            HttpServletResponse response) throws IOException {
+
         HttpSession session = request.getSession(false);
-        User user = (session != null) ? (User) session.getAttribute("currentUser") : null;
-        if (user == null || !"LIBRARIAN".equalsIgnoreCase(user.getRole())) {
+        User user = (session != null)
+                ? (User) session.getAttribute("currentUser") : null;
+
+        if (user == null
+                || !"LIBRARIAN".equalsIgnoreCase(user.getRole())) {
             response.sendRedirect(request.getContextPath() + "/login.jsp");
             return false;
         }
+
         return true;
     }
 }

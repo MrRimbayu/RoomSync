@@ -310,7 +310,7 @@
                                 </h6>
 
                                 <small class="text-muted">
-                                    Daily room bookings over the past 7 days (JavaDB)
+                                    Daily room bookings over the past 7 days
                                 </small>
 
                             </div>
@@ -325,7 +325,7 @@
 
                         </div>
 
-                        <div style="height: 280px;">
+                        <div style="height: 280px; position: relative;">
 
                             <canvas id="bookingStatsChart"></canvas>
 
@@ -349,7 +349,7 @@
                                 </h6>
 
                                 <small class="text-muted">
-                                    Live status of library rooms from JavaDB
+                                    Live status of library rooms
                                 </small>
 
                             </div>
@@ -479,12 +479,15 @@
 
 </div>
 
-<!-- BOOTSTRAP & CHART.JS -->
+<!-- BOOTSTRAP JS -->
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 
+<!-- CHART.JS -->
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
 
+<!-- LIBRARIAN SIDEBAR JS -->
 <script src="${pageContext.request.contextPath}/assets/js/sidebar_librarian.js"></script>
+
 
 <!-- INJECT DATABASE DATA -->
 <script>
@@ -505,17 +508,34 @@
 
         ],
 
-        totalBookingsToday: ${totalBookingsToday}
+        labels: [
+
+            <c:forEach var="date" items="${bookingDateLabels}" varStatus="st">
+
+            "<c:out value='${date}'/>"${!st.last ? ',' : ''}
+
+            </c:forEach>
+
+        ],
+
+        dailyBookingCounts: [
+
+            <c:forEach var="count" items="${dailyBookingCounts}" varStatus="st">
+
+            ${count}${!st.last ? ',' : ''}
+
+            </c:forEach>
+
+        ],
+
+        totalBookingsToday: ${empty totalBookingsToday ? 0 : totalBookingsToday}
 
     };
 
-    console.log(
-        "RoomSync Booking Data:",
-        window.ROOMSYNC_DATA
-    );
-
 </script>
 
+
+<!-- MAIN JAVASCRIPT -->
 <script src="${pageContext.request.contextPath}/assets/js/script.js"></script>
 
 </body>

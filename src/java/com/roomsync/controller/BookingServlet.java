@@ -11,6 +11,9 @@ import java.io.IOException;
 import java.sql.Date;
 import java.sql.Time;
 import java.util.List;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 
 import javax.servlet.ServletException;
 import javax.servlet.annotation.WebServlet;
@@ -244,22 +247,63 @@ public class BookingServlet extends HttpServlet {
     }
 
     /**
-     * Loads librarian dashboard data from the database.
-     */
-    private void showLibrarianDashboard(HttpServletRequest request,
-                                        HttpServletResponse response)
-            throws ServletException, IOException {
+ * Loads librarian dashboard data from the database.
+ */
+private void showLibrarianDashboard(HttpServletRequest request,
+                                    HttpServletResponse response)
+        throws ServletException, IOException {
 
-        List<Room> allRooms = roomDAO.getAllRooms();
-        List<Booking> allBookings = bookingDAO.getAllBookings();
+    List<Room> allRooms = roomDAO.getAllRooms();
 
-        request.setAttribute("roomList", allRooms);
-        request.setAttribute("bookingList", allBookings);
+    List<Booking> allBookings = bookingDAO.getAllBookings();
 
-        request.getRequestDispatcher(
-                "/librarian/librarian_dashboard.jsp"
-        ).forward(request, response);
+    int totalBookingsToday =
+            bookingDAO.getTotalBookingsToday();
+
+    // Get daily booking counts for the past 7 days.
+    List<Integer> dailyBookingCounts =
+            bookingDAO.getDailyBookingCounts();
+
+    // Prepare date labels for the chart.
+    List<String> bookingDateLabels = new ArrayList<>();
+
+    LocalDate today = LocalDate.now();
+    LocalDate startDate = today.minusDays(6);
+
+    DateTimeFormatter formatter =
+            DateTimeFormatter.ofPattern("dd MMM");
+
+    for (int i = 0; i < 7; i++) {
+
+        LocalDate currentDate = startDate.plusDays(i);
+
+        bookingDateLabels.add(
+                currentDate.format(formatter)
+        );
     }
+
+    request.setAttribute("roomList", allRooms);
+    request.setAttribute("bookingList", allBookings);
+
+    request.setAttribute(
+            "totalBookingsToday",
+            totalBookingsToday
+    );
+
+    request.setAttribute(
+            "dailyBookingCounts",
+            dailyBookingCounts
+    );
+
+    request.setAttribute(
+            "bookingDateLabels",
+            bookingDateLabels
+    );
+
+    request.getRequestDispatcher(
+            "/librarian/librarian_dashboard.jsp"
+    ).forward(request, response);
+}
 
     /**
      * Loads booking analytics data from the database.

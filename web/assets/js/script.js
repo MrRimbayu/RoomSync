@@ -283,9 +283,11 @@ function setupStudentBookingForm() {
     setInterval(applySlotStates, 30000);
 }
 
+
 /* ==========================================================================
 2. LIBRARIAN: DASHBOARD (librarian_dashboard.jsp)
    ========================================================================== */
+
 function setupLibrarianDashboard() {
 
     const chartCanvas = document.getElementById("bookingStatsChart");
@@ -294,103 +296,121 @@ function setupLibrarianDashboard() {
     if (!chartCanvas && !kpiTodayEl) return;
 
     const data = window.ROOMSYNC_DATA || {};
-    const dbBookings = data.bookings || [];
 
-    // Get today's date
-    function getLocalDate(date) {
-        const yyyy = date.getFullYear();
-        const mm = String(date.getMonth() + 1).padStart(2, "0");
-        const dd = String(date.getDate()).padStart(2, "0");
-
-        return `${yyyy}-${mm}-${dd}`;
-    }
-
-    // Calculate today's bookings
+    // Display total bookings for today
     if (kpiTodayEl) {
-
-        const todayStr = getLocalDate(new Date());
-
-        const todayCount = dbBookings.filter(b => {
-
-            const bookingDate = String(b.date || "").trim().substring(0, 10);
-
-            const status = String(b.status || "")
-                .trim()
-                .toUpperCase();
-
-            return bookingDate === todayStr &&
-                   status === "CONFIRMED";
-
-        }).length;
-
-        kpiTodayEl.textContent = todayCount;
-
-        console.log("Today's Date:", todayStr);
-        console.log("Today's Bookings:", todayCount);
+        const totalToday = data.totalBookingsToday || 0;
+        kpiTodayEl.textContent = totalToday;
     }
 
-    // Booking Statistics Chart
-    if (chartCanvas && typeof Chart !== "undefined") {
+    // Initialize Booking Statistics Chart
+    if (chartCanvas) {
 
-        const labels = [];
-        const counts = [];
-
-        for (let i = 6; i >= 0; i--) {
-
-            const d = new Date();
-            d.setDate(d.getDate() - i);
-
-            const dateStr = getLocalDate(d);
-
-            labels.push(d.toLocaleDateString("en-MY", {
-                day: "2-digit",
-                month: "short"
-            }));
-
-            const count = dbBookings.filter(b => {
-
-                const bookingDate = String(b.date || "").trim().substring(0, 10);
-                const status = String(b.status || "").trim().toUpperCase();
-
-                return bookingDate === dateStr &&
-                       status === "CONFIRMED";
-
-            }).length;
-
-            counts.push(count);
+        if (typeof Chart === "undefined") {
+            console.error("Chart.js was not loaded.");
+            return;
         }
 
+        if (!window.ROOMSYNC_DATA) {
+            console.error("RoomSync booking data was not found.");
+            return;
+        }
+
+        const chartLabels = data.labels || [];
+        const chartCounts = data.dailyBookingCounts || [];
+
         new Chart(chartCanvas, {
-            type: "bar",
+
+            type: "line",
+
             data: {
-                labels: labels,
+
+                labels: chartLabels,
+
                 datasets: [{
-                    label: "Confirmed Bookings",
-                    data: counts,
-                    backgroundColor: "#2563eb",
-                    borderRadius: 6
+
+                    label: "Total Bookings",
+
+                    data: chartCounts,
+
+                    borderColor: "#0d6efd",
+
+                    backgroundColor: "rgba(13, 110, 253, 0.15)",
+
+                    borderWidth: 3,
+
+                    tension: 0.4,
+
+                    fill: true,
+
+                    pointBackgroundColor: "#0d6efd",
+
+                    pointBorderColor: "#ffffff",
+
+                    pointBorderWidth: 2,
+
+                    pointRadius: 5,
+
+                    pointHoverRadius: 7
+
                 }]
+
             },
+
             options: {
+
                 responsive: true,
+
                 maintainAspectRatio: false,
+
                 plugins: {
+
                     legend: {
-                        display: false
+                        display: true,
+                        position: "top"
+                    },
+
+                    tooltip: {
+                        enabled: true
                     }
+
                 },
+
                 scales: {
+
                     y: {
+
                         beginAtZero: true,
+
                         ticks: {
-                            precision: 0
+                            precision: 0,
+                            stepSize: 1
+                        },
+
+                        title: {
+                            display: true,
+                            text: "Number of Bookings"
                         }
+
+                    },
+
+                    x: {
+
+                        title: {
+                            display: true,
+                            text: "Date"
+                        }
+
                     }
+
                 }
+
             }
+
         });
     }
 }
+
 /* ==========================================================================
 3. LIBRARIAN: MANAGE ROOMS (manage_rooms.jsp)
    ========================================================================== */
@@ -539,11 +559,10 @@ function setupDailySchedulePage() {
 
     const hoursList = [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18];
 
-    // Prevent duplicate initialization
     if (dateInput.dataset.initialized === "true") return;
     dateInput.dataset.initialized = "true";
 
-    // Get local date in YYYY-MM-DD format
+    // Get local date
     function getLocalDate(date) {
         const year = date.getFullYear();
         const month = String(date.getMonth() + 1).padStart(2, "0");
@@ -552,18 +571,34 @@ function setupDailySchedulePage() {
         return `${year}-${month}-${day}`;
     }
 
+    // Convert HH:mm:ss into minutes
+    function toMinutes(timeStr) {
+        if (!timeStr) return 0;
+
+        const parts = timeStr.split(":");
+        return Number(parts[0]) * 60 + Number(parts[1] || 0);
+    }
+
+    // Check whether a booking occupies the selected hour
+    function bookingOccupiesHour(booking, hour) {
+        const bookingStart = toMinutes(booking.startTime);
+        const bookingEnd = toMinutes(booking.endTime);
+
+        const slotStart = hour * 60;
+        const slotEnd = slotStart + 60;
+
+        return bookingStart < slotEnd && bookingEnd > slotStart;
+    }
+
     // Format time into AM/PM
     function formatTimeLabel(timeStr) {
-
         if (!timeStr) return "-";
 
         const parts = timeStr.split(":");
-
         let hour = parseInt(parts[0], 10);
         const minute = parts[1] || "00";
 
         const ampm = hour >= 12 ? "PM" : "AM";
-
         hour = hour % 12 || 12;
 
         return `${String(hour).padStart(2, "0")}:${minute} ${ampm}`;
@@ -588,7 +623,7 @@ function setupDailySchedulePage() {
             booking.date || "-";
 
         document.getElementById("modalTimeSlot").textContent =
-            `${formatTimeLabel(booking.startTime)} – ${formatTimeLabel(booking.endTime)} (${booking.pax} Pax)`;
+            `${formatTimeLabel(booking.startTime)} – ${formatTimeLabel(booking.endTime)} (${booking.pax || "-"} Pax)`;
 
         document.getElementById("modalPurpose").textContent =
             booking.purpose || "-";
@@ -597,27 +632,29 @@ function setupDailySchedulePage() {
             "Reservation Information";
 
         const statusBadge = document.getElementById("modalBookingStatus");
+        const status = String(booking.status || "").toUpperCase();
 
-        statusBadge.textContent = booking.status;
+        statusBadge.textContent = status;
 
         statusBadge.className =
             "badge rounded-pill px-3 py-2 booking-status " +
-            (booking.status === "CANCELLED"
-                ? "bg-secondary-subtle text-secondary"
-                : booking.status === "COMPLETED"
+            (status === "CANCELLED"
+                ? "bg-danger text-white"
+                : status === "COMPLETED"
                     ? "bg-success-subtle text-success"
                     : "bg-primary-subtle text-primary");
 
         const modalElement = document.getElementById("bookingDetailsModal");
 
-        bootstrap.Modal.getOrCreateInstance(modalElement).show();
+        if (modalElement && typeof bootstrap !== "undefined") {
+            bootstrap.Modal.getOrCreateInstance(modalElement).show();
+        }
     }
 
-    // Render schedule based on selected date
+    // Render schedule
     function renderSchedule() {
 
         const selectedDate = dateInput.value;
-
         if (!selectedDate) return;
 
         const formattedDateLabel =
@@ -630,9 +667,7 @@ function setupDailySchedulePage() {
             ? searchEl.value.trim().toLowerCase()
             : "";
 
-        // Update formatted date
         if (formattedDateLabel) {
-
             const dateObj = new Date(selectedDate + "T00:00:00");
 
             formattedDateLabel.textContent =
@@ -646,28 +681,26 @@ function setupDailySchedulePage() {
 
         // Get bookings for selected date
         const dayBookings = dbBookings.filter(b =>
-            String(b.date).trim().substring(0, 10) === selectedDate
+            String(b.date || "").trim().substring(0, 10) === selectedDate
         );
 
-        // Clear previous timeline
         timelineBody.innerHTML = "";
 
-        // Filter rooms by search keyword
+        // Filter rooms
         const filteredRooms = dbRooms.filter(room =>
             String(room.name || "").toLowerCase().includes(searchKeyword)
         );
 
-        // Generate timeline rows
         filteredRooms.forEach(room => {
 
             const tr = document.createElement("tr");
 
             let rowHtml = `
                 <td class="room-col fw-semibold">
-                    ${room.name}
+                    ${room.name || "-"}
                     <br>
                     <small class="text-muted fw-normal">
-                        Max ${room.capacity} Pax
+                        Max ${room.capacity || "-"} Pax
                     </small>
                 </td>
             `;
@@ -675,7 +708,7 @@ function setupDailySchedulePage() {
             hoursList.forEach(hour => {
 
                 // Maintenance room
-                if (String(room.status).toUpperCase() === "MAINTENANCE") {
+                if (String(room.status || "").toUpperCase() === "MAINTENANCE") {
 
                     rowHtml += `
                         <td>
@@ -689,41 +722,31 @@ function setupDailySchedulePage() {
                     return;
                 }
 
-                // Find booking occupying this hour
-                const match = dayBookings.find(b => {
+                // Find all bookings occupying this hour
+                // CANCELLED bookings are included.
+                const roomHourBookings = dayBookings.filter(b =>
+                    Number(b.roomId) === Number(room.id) &&
+                    bookingOccupiesHour(b, hour)
+                );
 
-                    if (Number(b.roomId) !== Number(room.id)) {
-                        return false;
-                    }
-
-                    if (
-                        String(b.status).toUpperCase() === "CANCELLED"
-                    ) {
-                        return false;
-                    }
-
-                    const startHour =
-                        parseInt(b.startTime.split(":")[0], 10);
-
-                    const endParts = b.endTime.split(":");
-
-                    const endHour = parseInt(endParts[0], 10);
-                    const endMinute = parseInt(endParts[1] || "0", 10);
-
-                    const endDecimal = endHour + endMinute / 60;
-
-                    return hour >= startHour && hour < endDecimal;
-                });
+                // Prefer active booking if bookings overlap.
+                // If only cancelled booking exists, display it.
+                const match =
+                    roomHourBookings.find(b =>
+                        String(b.status || "").toUpperCase() !== "CANCELLED"
+                    ) || roomHourBookings[0];
 
                 if (match) {
 
                     const status =
-                        String(match.status).toUpperCase();
+                        String(match.status || "").toUpperCase();
 
                     const slotClass =
-                        status === "COMPLETED"
-                            ? "slot-completed"
-                            : "slot-booked";
+                        status === "CANCELLED"
+                            ? "slot-cancelled"
+                            : status === "COMPLETED"
+                                ? "slot-completed"
+                                : "slot-booked";
 
                     const firstName =
                         (match.studentName || "Booked").split(" ")[0];
@@ -732,7 +755,7 @@ function setupDailySchedulePage() {
                         <td>
                             <div class="slot-cell ${slotClass} cursor-pointer"
                                  data-booking-id="${match.id}"
-                                 title="${match.studentName || "Booked"}">
+                                 title="${status}: ${match.studentName || "Booked"}">
                                 ${firstName}
                             </div>
                         </td>
@@ -753,7 +776,6 @@ function setupDailySchedulePage() {
 
             tr.innerHTML = rowHtml;
             timelineBody.appendChild(tr);
-
         });
 
         // Timeline booking click event
@@ -763,25 +785,18 @@ function setupDailySchedulePage() {
 
             el.addEventListener("click", function () {
 
-                const bookingId =
-                    Number(this.getAttribute("data-booking-id"));
+                const bookingId = Number(this.getAttribute("data-booking-id"));
 
                 const found = dayBookings.find(b =>
                     Number(b.id) === bookingId
                 );
 
-                if (found) {
-                    openDetailsModal(found);
-                }
-
+                if (found) openDetailsModal(found);
             });
-
         });
 
-        // Update detailed booking list
-        const tableBody =
-            document.getElementById("bookingTableBody");
-
+        // Booking list
+        const tableBody = document.getElementById("bookingTableBody");
         const totalBookingsCount =
             document.getElementById("totalBookingsCount");
 
@@ -794,31 +809,25 @@ function setupDailySchedulePage() {
                 `${dayBookings.length} Bookings Found`;
         }
 
-        // No booking found
         if (dayBookings.length === 0) {
-
             tableBody.innerHTML = `
                 <tr>
-                    <td colspan="7"
-                        class="text-center text-muted py-4">
+                    <td colspan="7" class="text-center text-muted py-4">
                         No reservations found for ${selectedDate}.
                     </td>
                 </tr>
             `;
-
             return;
         }
 
-        // Generate booking records
         dayBookings.forEach(b => {
 
-            const status = String(b.status).toUpperCase();
+            const status = String(b.status || "").toUpperCase();
 
             let badgeClass = "";
 
             if (status === "CANCELLED") {
-                badgeClass =
-                    "bg-secondary-subtle text-secondary border border-secondary-subtle";
+                badgeClass = "bg-danger text-white border border-danger";
             } else if (status === "COMPLETED") {
                 badgeClass =
                     "bg-success-subtle text-success border border-success-subtle";
@@ -831,39 +840,30 @@ function setupDailySchedulePage() {
 
             tr.innerHTML = `
                 <td class="fw-semibold">BK-${b.id}</td>
-
                 <td>${b.studentName || "-"}</td>
-
                 <td>${b.roomName || "-"}</td>
-
-                <td>${b.date}</td>
-
+                <td>${b.date || "-"}</td>
                 <td>
                     ${formatTimeLabel(b.startTime)}
                     –
                     ${formatTimeLabel(b.endTime)}
                 </td>
-
                 <td>
                     <span class="badge ${badgeClass} rounded-pill px-3 py-1">
                         ${status}
                     </span>
                 </td>
-
                 <td class="text-end">
                     <button type="button"
                             class="btn btn-outline-primary btn-sm view-detail-btn"
                             data-id="${b.id}">
-
                         <i class="bi bi-eye me-1"></i>
                         Details
-
                     </button>
                 </td>
             `;
 
             tableBody.appendChild(tr);
-
         });
 
         // Details button event
@@ -877,17 +877,12 @@ function setupDailySchedulePage() {
                     Number(b.id) === bookingId
                 );
 
-                if (found) {
-                    openDetailsModal(found);
-                }
-
+                if (found) openDetailsModal(found);
             });
-
         });
-
     }
 
-    // Change date by number of days
+    // Change date
     function shiftDate(days) {
 
         const currentDate = dateInput.value
@@ -895,81 +890,55 @@ function setupDailySchedulePage() {
             : new Date();
 
         currentDate.setDate(currentDate.getDate() + days);
-
-        // Avoid UTC date conversion
         dateInput.value = getLocalDate(currentDate);
 
         renderSchedule();
     }
 
-    // Initialize today's date
+    // Initialize date
     if (!dateInput.value) {
         dateInput.value = getLocalDate(new Date());
     }
 
     renderSchedule();
 
-    // TODAY BUTTON
+    // Today button
     const todayBtn = document.getElementById("todayBtn");
 
     if (todayBtn) {
-
         todayBtn.addEventListener("click", function () {
-
             dateInput.value = getLocalDate(new Date());
-
             renderSchedule();
-
         });
-
     }
 
-    // PREVIOUS DAY BUTTON
+    // Previous day
     const prevDateBtn = document.getElementById("prevDateBtn");
 
     if (prevDateBtn) {
-
         prevDateBtn.addEventListener("click", function () {
-
             shiftDate(-1);
-
         });
-
     }
 
-    // NEXT DAY BUTTON
+    // Next day
     const nextDateBtn = document.getElementById("nextDateBtn");
 
     if (nextDateBtn) {
-
         nextDateBtn.addEventListener("click", function () {
-
             shiftDate(1);
-
         });
-
     }
 
     // Manual date selection
-    dateInput.addEventListener("change", function () {
-
-        renderSchedule();
-
-    });
+    dateInput.addEventListener("change", renderSchedule);
 
     // Room search
     const roomSearch = document.getElementById("timelineRoomSearch");
 
     if (roomSearch) {
-
-        roomSearch.addEventListener("input", function () {
-
-            renderSchedule();
-
-        });
-
+        roomSearch.addEventListener("input", renderSchedule);
     }
-
 }
 
 
@@ -1026,22 +995,35 @@ function setupBookingAnalyticsPage() {
 
         // 3. Booking Count by Room
         const roomCounts = {};
-        dbRooms.forEach(r => roomCounts[r.name] = 0);
+
+        dbRooms.forEach(room => {
+            roomCounts[String(room.id)] = 0;
+        });
+
+        // Count bookings using roomId
         activeBookings.forEach(b => {
-            roomCounts[b.roomName] = (roomCounts[b.roomName] || 0) + 1;
+            const roomId = String(b.roomId);
+
+            if (Object.prototype.hasOwnProperty.call(roomCounts, roomId)) {
+                roomCounts[roomId]++;
+            }
         });
 
         let topRoom = "-";
         let topCount = 0;
-        Object.entries(roomCounts).forEach(([name, count]) => {
+
+        dbRooms.forEach(room => {
+            const count = roomCounts[String(room.id)] || 0;
+
             if (count > topCount) {
                 topCount = count;
-                topRoom = name;
+                topRoom = room.name;
             }
         });
-        document.getElementById("kpiTopRoom").textContent = topRoom;
-        document.getElementById("kpiTopRoomCount").textContent = topCount + " active bookings";
 
+        document.getElementById("kpiTopRoom").textContent = topRoom;
+        document.getElementById("kpiTopRoomCount").textContent =topCount + " active bookings";
+    
         // 4. Peak Hours & Busiest Day
         const hourSlots = [8, 10, 12, 14, 16, 18, 20];
         const hourLabels = ["08:00 AM", "10:00 AM", "12:00 PM", "02:00 PM", "04:00 PM", "06:00 PM", "08:00 PM"];
@@ -1075,13 +1057,24 @@ function setupBookingAnalyticsPage() {
         document.getElementById("kpiBusiestDay").textContent = "Busiest day: " + (dayCounts[maxDayIdx] > 0 ? dayNames[maxDayIdx] : "-");
 
         // 5. Bar Chart (Total Bookings by Room)
-        const roomLabels = Object.keys(roomCounts);
-        const roomValues = Object.values(roomCounts);
-        if (barChartInstance) barChartInstance.destroy();
+
+        // Labels and values follow the same room order
+        const roomLabels = dbRooms.map(room => room.name);
+
+        const roomValues = dbRooms.map(room =>
+            roomCounts[String(room.id)] || 0
+        );
+
+        if (barChartInstance) {
+            barChartInstance.destroy();
+        }
+
         barChartInstance = new Chart(barCanvas, {
             type: "bar",
+
             data: {
                 labels: roomLabels,
+
                 datasets: [{
                     label: "Bookings",
                     data: roomValues,
@@ -1089,11 +1082,25 @@ function setupBookingAnalyticsPage() {
                     borderRadius: 6
                 }]
             },
+
             options: {
                 responsive: true,
                 maintainAspectRatio: false,
-                plugins: { legend: { display: false } },
-                scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+
+                plugins: {
+                    legend: {
+                        display: false
+                    }
+                },
+
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            precision: 0
+                        }
+                    }
+                }
             }
         });
 
@@ -1227,13 +1234,17 @@ function setupBookingAnalyticsPage() {
         });
 
     // Reset filters and display all booking data.
-    document.getElementById("resetFilterBtn")
-        .addEventListener("click", function () {
-            document.getElementById("startDate").value = "";
-            document.getElementById("endDate").value = "";
-            document.getElementById("endDate").disabled = true;
-            document.getElementById("roomFilter").value = "all";
+    const resetFilterBtn = document.getElementById("resetFilterBtn");
 
-            renderAnalytics();
-        });
+if (resetFilterBtn) {
+    resetFilterBtn.addEventListener("click", function () {
+
+        document.getElementById("startDate").value = "";
+        document.getElementById("endDate").value = "";
+        document.getElementById("endDate").disabled = true;
+        document.getElementById("roomFilter").value = "all";
+
+        renderAnalytics();
+    });
+    }
 }
