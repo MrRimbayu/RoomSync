@@ -1104,7 +1104,7 @@ function setupBookingAnalyticsPage() {
             }
         });
 
-        // 6. Doughnut Chart & Progress Bars
+        /// 6. Doughnut Chart & Progress Bars
         const colors = ["#2563eb", "#0dcaf0", "#198754", "#ffc107", "#6f42c1", "#fd7e14"];
         if (doughnutChartInstance) doughnutChartInstance.destroy();
         doughnutChartInstance = new Chart(document.getElementById("utilizationDoughnutChart"), {
@@ -1118,7 +1118,21 @@ function setupBookingAnalyticsPage() {
             },
             options: {
                 responsive: true,
-                maintainAspectRatio: false
+                maintainAspectRatio: false,
+                plugins: {
+                    tooltip: {
+                        callbacks: {
+                            label: function (context) {
+                                const label = context.label || "";
+                                const value = Number(context.raw) || 0;
+                                const values = context.dataset.data || [];
+                                const total = values.reduce((sum, v) => sum + (Number(v) || 0), 0);
+                                const pct = total > 0 ? ((value / total) * 100).toFixed(1) : "0.0";
+                                return `${label}: ${pct}% (${value})`;
+                            }
+                        }
+                    }
+                }
             }
         });
                 // 7. Booking Heatmap
