@@ -3,10 +3,6 @@
  * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
  */
 
-/**
- *
- * @author ASUS
- */
 package com.roomsync.util;
 
 import java.sql.Connection;

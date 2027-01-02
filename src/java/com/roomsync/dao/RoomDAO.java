@@ -52,12 +52,12 @@ public class RoomDAO {
         return null;
     }
 
-    // Overload untuk keserasian dengan AdminRoomServlet (guna ID admin lalai jika perlu)
+    // Overload for compatibility with AdminRoomServlet (use default admin ID if needed)
     public boolean addRoom(Room r) {
         return addRoom(r, "ADMIN");
     }
 
-    // Tambah bilik baharu + terus rekod ke dalam roomstatushistory
+    // Add a new room + immediately record it into roomstatushistory
     public boolean addRoom(Room r, String changedBy) {
         String sql = "INSERT INTO room (room_name, capacity, facilities, room_status) VALUES (?, ?, ?, ?)";
         String logSql = "INSERT INTO roomstatushistory (old_status, new_status, reason, room_id, changed_by) VALUES (?, ?, ?, ?, ?)";
@@ -109,12 +109,12 @@ public class RoomDAO {
         }
     }
 
-    // Overload untuk keserasian dengan AdminRoomServlet (guna ID admin lalai jika perlu)
+    // Overload for compatibility with AdminRoomServlet (use default admin ID if needed)
     public boolean updateRoom(Room r) {
         return updateRoom(r, "ADMIN");
     }
 
-    // Kemas kini maklumat/status bilik dari Manage Rooms + terus rekod ke roomstatushistory
+    // Update room details/status from Manage Rooms + immediately record into roomstatushistory
     public boolean updateRoom(Room r, String changedBy) {
         String selectOldSql = "SELECT room_name, capacity, facilities, room_status FROM room WHERE room_id = ?";
         String updateSql = "UPDATE room SET room_name = ?, capacity = ?, facilities = ?, room_status = ? WHERE room_id = ?";
@@ -201,7 +201,7 @@ public class RoomDAO {
         }
     }
 
-    // Kemas kini status bilik dari halaman Status Log & rekod sejarah ke dalam jadual roomstatushistory
+    // Update room status from the Status Log page & record the history into the roomstatushistory table
     public boolean updateRoomStatus(int roomId, String newStatus, String reason, String changedBy) {
         String selectOldSql = "SELECT room_status FROM room WHERE room_id = ?";
         String updateSql = "UPDATE room SET room_status = ? WHERE room_id = ?";
@@ -246,7 +246,7 @@ public class RoomDAO {
         }
     }
 
-    // Dapatkan sejarah perubahan terkini daripada jadual roomstatushistory
+    // Fetch the latest change history from the roomstatushistory table
     public List<RoomStatusHistory> getRecentStatusHistory() {
         List<RoomStatusHistory> list = new ArrayList<>();
         String sql = "SELECT h.*, r.room_name, u.full_name AS changed_by_name "

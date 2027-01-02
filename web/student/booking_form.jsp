@@ -158,7 +158,7 @@
                                     </div>
                                     <div class="col-md-8">
                                         <label for="purpose" class="form-label fw-medium small">Purpose of Booking</label>
-                                        <input type="text" class="form-control" id="purpose" name="purpose" placeholder="e.g. CSC577 Group Project Discussion" required>
+                                        <input type="text" class="form-control" id="purpose" name="purpose" placeholder="e.g. CSC584 Group Project Discussion" required>
                                     </div>
                                 </div>
 

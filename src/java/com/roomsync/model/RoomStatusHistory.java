@@ -11,7 +11,7 @@ public class RoomStatusHistory {
     private int roomId;
     private String changedBy;
 
-    // Medan tambahan hasil JOIN untuk paparan JSP
+    // Extra fields resulting from a JOIN for JSP display
     private String roomName;
     private String changedByName;
 

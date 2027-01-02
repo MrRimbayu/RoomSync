@@ -60,7 +60,7 @@ function renderSidebar() {
         </div>
     `;
 
-    // Aktifkan item menu berdasarkan parameter URL (?action=...) atau nama halaman .jsp
+    // Activate the menu item based on the URL parameter (?action=...) or the .jsp page name
     const params = new URLSearchParams(window.location.search);
     const action = params.get('action') || '';
     const pageName = window.location.pathname.split('/').pop() || '';
@@ -82,7 +82,7 @@ function renderSidebar() {
         }
     });
 
-    /* Pasang fungsi togol sidebar pada butang #sidebarToggle
+    /* Attach the sidebar toggle function to the button #sidebarToggle
     const toggleBtn = document.getElementById('sidebarToggle');
     if (toggleBtn) {
         toggleBtn.addEventListener('click', function () {
